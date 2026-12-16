@@ -190,7 +190,7 @@ BOSS_H = housing_value("carrier_boss_h")    # the plate's bosses: the board's un
 BOSS_D = housing_value("carrier_boss_d")
 BOARD_T = 1.6
 TOP = BOSS_H + BOARD_T          # the board's top face, above the plate
-ROOF = housing_value("base_inner_h")
+ROOF = housing_value("pcb_inner_h")
 _BASE_FLOOR_Y = -housing_value("outer_width") / 2 - housing_value("base_top_t") - ROOF
 
 

@@ -6,6 +6,7 @@
 // The script also renders every printable part to confirm it is manifold.
 
 include <bail.scad>
+include <harness.scad>
 bail_part = "none";
 use <faceplate.scad>
 
@@ -26,6 +27,7 @@ module bail_obstacles() {
 }
 
 module board_keepouts() {
+    if (prototype) { logic_buck(); fan_buck(); }
     bms_keepout(); charger_keepout(); carrier_pcb_keepout();
     pot_keepout(); usb_socket_keepout(); button_keepout();
     rear_screws_keepout();
@@ -78,10 +80,29 @@ if (check == "fan_vs_head") {                   // review: the mezzanine and the
     intersection() { cells_keepout(); sled_placed(); }
 } else if (check == "sled_vs_body") {           // review: the sled poked out of the base and into the fan
     intersection() { sled_placed(); union() { base(); bottom_plate(); head(); } }
+} else if (check == "harness_shell") {
+    intersection() {
+        harness();
+        union() {
+            base(); bottom_plate(); rear_screws_keepout();
+            for(h=mount_holes) translate([h[0],0,h[1]])
+                y_cyl(4,base_floor+carrier_boss_h+carrier_pcb_t,2);
+            for(x=lid_screw_x,z=[end_t/2,sled_l-end_t/2])
+                translate([sled_x0+x,0,sled_z0+z]) y_cyl(4,lid_top,2);
+        }
+    }
+} else if (check == "harness_boards") {
+    intersection() { harness(); union() { board_keepouts(); sled_placed(); } }
+} else if (check == "harness_internal" && prototype) {
+    harness_crossings();
+    intersection() { harness("slack"); harness("packages"); }
+    intersection() { harness("slack"); harness("routes"); }
+    translate([0,base_floor,0]) for(i=[0:len(packages)-2],j=[i+1:len(packages)-1])
+        intersection() { package(i); package(j); }
 } else if (check == "boards_vs_body") {
     intersection() { board_keepouts(); union() { base(); bottom_plate(); head(); } }
 } else if (check == "boards_vs_each_other") {   // includes the pot against the fan, cells and sled
-    ko = ["bms", "charger", "pcb", "pot", "usb", "button", "sled", "fan", "rear_screws"];
+    ko = ["bms", "charger", "pcb", "pot", "usb", "button", "sled", "fan", "rear_screws", "logic_buck", "fan_buck"];
     for (i = [0 : len(ko) - 2], j = [i + 1 : len(ko) - 1])
         intersection() { keepout(ko[i]); keepout(ko[j]); }
 } else if (check == "pcb_on_bosses") {         // touch: the carrier board bears on the plate's bosses
@@ -89,7 +110,7 @@ if (check == "fan_vs_head") {                   // review: the mezzanine and the
 } else if (check == "pcb_bosses_whole") {      // review: a vent slot could cut a boss and pass the touch check
     // every boss, its pilot aside, is solid plate: nothing of it is missing
     difference() {
-        for (h = carrier_pcb_holes) translate([h[0], 0, h[1]]) difference() {
+        for (h = mount_holes) translate([h[0], 0, h[1]]) difference() {
             y_cyl(carrier_boss_d - 0.1, base_floor, carrier_boss_h - 0.05);
             y_cyl(1.8, base_floor - 1, carrier_boss_h + 2);
         }
@@ -140,6 +161,8 @@ if (check == "fan_vs_head") {                   // review: the mezzanine and the
 
 module keepout(name) {
     if (name == "bms") bms_keepout();
+    else if (name == "logic_buck" && prototype) logic_buck();
+    else if (name == "fan_buck" && prototype) fan_buck();
     else if (name == "charger") charger_keepout();
     else if (name == "pcb") carrier_pcb_keepout();
     else if (name == "pot") pot_keepout();

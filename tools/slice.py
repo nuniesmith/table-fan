@@ -5,12 +5,12 @@ Exports every part's STL with OpenSCAD (as tools/check_geometry.py does),
 then slices each plate with PrusaSlicer and slicing/ender3-neo-<material>.ini,
 and prints each plate's time, filament and any slicer warnings.
 
-    python3 tools/slice.py --prusaslicer /path/to/prusa-slicer                  # PLA -> gcode/pla/
-    python3 tools/slice.py --prusaslicer /path/to/prusa-slicer --material petg  # PETG -> gcode/petg/
+    python3 tools/slice.py                         # gcode/prototype/pla/
+    python3 tools/slice.py --electronics pcb       # gcode/pcb/pla/
 
 Needs OpenSCAD and PrusaSlicer 2.7 or later (its AppImage works: pass the
-extracted squashfs-root/AppRun). Copy the .gcode files to the printer's SD
-card and print them in number order; docs/PRINTING.md says what each tests.
+extracted squashfs-root/AppRun). See docs/PRINTING.md for fit checks and
+approval requirements. Slicing alone does not authorize a print.
 """
 
 import argparse
@@ -63,7 +63,8 @@ def main():
     ap.add_argument("--prusaslicer", default=os.environ.get("PRUSASLICER") or shutil.which("prusa-slicer"),
                     help="PrusaSlicer executable (default: $PRUSASLICER or prusa-slicer on PATH)")
     ap.add_argument("--material", choices=sorted(CONFIGS), default="pla")
-    ap.add_argument("--out", help="where the G-code goes (default gcode/<material>/)")
+    ap.add_argument("--electronics", choices=("prototype", "pcb"), default="prototype")
+    ap.add_argument("--out", help="where the G-code goes (default gcode/<electronics>/<material>/)")
     args = ap.parse_args()
     config = CONFIGS[args.material]
     material = args.material.upper()
@@ -72,15 +73,18 @@ def main():
         sys.exit("needs OpenSCAD (or $OPENSCAD) and PrusaSlicer (--prusaslicer or $PRUSASLICER)")
 
     tmp = Path(tempfile.mkdtemp(prefix="fan-slice-"))
-    out = Path(args.out or ROOT / "gcode" / args.material)
+    out = Path(args.out or ROOT / "gcode" / args.electronics / args.material)
     out.mkdir(parents=True, exist_ok=True)
     parts = {label: (scad, var, val) for label, scad, var, val in cg.PARTS}
-    needed = sorted({p for _, ps, _ in PLATES for p in ps})
+    plates = [(name, labels + ["fuse_shelf"] if args.electronics == "prototype" and name == "07_base" else labels, extra)
+              for name, labels, extra in PLATES]
+    needed = sorted({p for _, ps, _ in plates for p in ps})
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         stl = {}
         for label in needed:
             scad, var, val = parts[label]
-            stl[label] = pool.submit(cg.render, openscad, scad, {var: val} if var else {}, tmp / f"{label}.stl")
+            stl[label] = pool.submit(cg.render, openscad, scad, {var: val} if var else {},
+                                     tmp / f"{label}.stl", electronics=args.electronics)
         for label, fut in stl.items():
             vol, log, err = fut.result()
             if err or not vol:
@@ -94,7 +98,7 @@ def main():
             proc = subprocess.run(cmd, capture_output=True, text=True)
             return proc.returncode, proc.stdout + proc.stderr
 
-        jobs = [(name, pool.submit(slice_plate, name, labels, extra)) for name, labels, extra in PLATES]
+        jobs = [(name, pool.submit(slice_plate, name, labels, extra)) for name, labels, extra in plates]
         failed = 0
         total_g = 0.0
         print(f"{'plate':36} {'time':>12} {material + ' g':>7}  warnings")

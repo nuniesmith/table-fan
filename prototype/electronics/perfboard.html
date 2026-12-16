@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table fan · Perfboard bench map</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1080px;padding:18px;color:#172e38;background:#faf9f5;font:15px/1.45 system-ui}h1{font-size:clamp(21px,3vw,30px);margin:0}h2{font-size:17px;margin:16px 0 4px}p{margin:5px 0 12px}header{font: bold 12px monospace;letter-spacing:1.5px;color:#14665e}main{display:grid;grid-template-columns:1.08fr 1fr;gap:22px}svg{width:100%;display:block;font:600 12px monospace;text-anchor:middle}button{font:inherit;color:inherit;cursor:pointer;border:1px solid #c4cdc9;border-radius:6px;background:white;padding:6px 10px}button[aria-pressed=true]{background:#173945;color:white}#nets button{display:grid;grid-template-columns:90px 1fr;align-items:center;width:100%;text-align:left;border:0;border-radius:0;border-bottom:1px solid #d8dfda;padding:5px 7px;font-size:14px}code{font-size:13px}b{font-weight:650}aside{border-left:4px solid #be671a;padding:7px 12px;background:#fff0d9;margin:10px 0}small{font-size:13px}a{color:#07675a}section{min-width:0} @media(max-width:740px){main{display:block}body{padding:12px}#nets button{min-height:42px}}@media print{body{font-size:12px}main{display:grid}#nets button{font-size:11px}*{print-color-adjust:exact}}
+</style>
+<header>TABLE FAN &nbsp; / &nbsp; 30 × 30 MM &nbsp; / &nbsp; 2.54 MM PITCH</header>
+<h1>Keep USB-C at the top when flipping the board</h1>
+<p>Fit the sockets and parts from above. Flip left to right to solder. Select a row to trace one connection at a time.</p>
+<main><section>
+<button id="front">Parts</button> <button id="back">Solder side</button> <button id="reset">All pads</button>
+<svg viewBox="0 0 500 517" role="img" aria-label="Perfboard pad coordinates and Zero pinout"></svg>
+<p id="hint" aria-live="polite"></p>
+<small>Square = socket (numbers are GPIOs). Circle = lead. M2 = keep clear. Lines link endpoints, not bare traces. Use insulated wire; never join crossings.</small>
+</section><section>
+<h2>Jumper chains · join consecutive pads</h2>
+<div id="nets"></div>
+<h2>Fit under the Zero</h2>
+<div id="parts"></div>
+<aside><b>R1 goes off-board.</b> Fit 100 kΩ at the fused, switched positive tap before the sense lead to B7. Never put raw pack voltage on B7 or C1 (5V).</aside>
+</section></main>
+<h2>Harness leads · solder each to its own round pad</h2>
+<div id="leads"></div>
+<p>Check the fan’s PWM pull-up with the Zero disconnected. For an unknown or above-3.3 V pull-up use an external non-inverting open-drain buffer (SN74LVC1G07 breakout): B8 to A, Y to fan 4, VCC to the B5 3.3 V harness branch, GND to A5 ground branch. Add 100 nF across the buffer supply and 10 kΩ from A to VCC. No firmware inversion. Use direct PWM only if the fan supports it and cannot overdrive an unpowered GPIO. Verify fan tach is open collector. If OLED pull-ups are absent, add 4.7 kΩ each from SDA and SCL to 3.3 V at the module.</p>
+<h2>Before you solder</h2>
+<p>Use isolated pads, not stripboard. This is a coordinate map, not a drill template. On a 30 mm square, A1 is 2.30 mm from the left and 1.59 mm from the rear. F1 is centred. Drill four M2 clearance holes 2 mm from both adjoining edges, removing nearby copper. Check the actual grid, screws and USB plug first. Fit two 9-way sockets and a 5-way across D9–H9. Keep parts below the socket tops and underside joints below the 5 mm standoffs.</p>
+<h2>Power stays in the harness</h2>
+<p>BMS P+ → 2 A fuse → dial switch → both MP1584 inputs and R1. Return both converters and fan pin 1 to protected common ground (P−). Run the 12 V output through a 1N5819, band toward fan pin 2. Run the 5 V output through a separate 1N5819, band toward B3, with a disconnect for programming. Disconnect battery power and the 5 V feed before USB. Keep the 4S charger on the BMS-approved charge terminals, not the Zero. Leave STAT disconnected unless verified.</p>
+<h2>Test with the Zero removed</h2>
+<p>Check each chain for continuity and adjacent nets for unintended shorts. Isolate the harness. Expect about 22 kΩ from C7 to C2 and 10 kΩ from C9 to C3. Use a current-limited supply, no cells or USB. Check both bucks before connecting loads. At 15 V switched input expect 2.70 V on C7 relative to C2 and about 4.6–5 V on C1. Stop if sense exceeds 3.3 V. Power off before seating the Zero.</p>
+<small>Design reference: <a href="https://www.waveshare.com/wiki/RP2040-Zero">Waveshare RP2040-Zero</a> and table-fan firmware. Physical fit and electrical operation still require bench checks.</small>
+<script>
+const pins = {}
+function row(coords, labels) {
+  coords.split(' ').forEach((pad,i) => pins[pad] = labels.split(' ')[i])
+}
+row('C1 C2 C3 C4 C5 C6 C7 C8 C9','5V GND 3V3 29 28 27 26 15 14')
+row('I1 I2 I3 I4 I5 I6 I7 I8 I9','0 1 2 3 4 5 6 7 8')
+row('D9 E9 F9 G9 H9','13 12 11 10 9')
+const parts = [
+  ['R2','22 kΩ','D4','H4'],['Cdiv','100 nF','D5','F5'],
+  ['R3','10 kΩ','D7','H7'],['Ct','1 nF','D8','F8'],['R4','10 kΩ · optional','D2','H2']
+]
+const nets = [
+  ['5 V','B3 C1','B3: protected 5 V input only.','#b53832'],
+  ['Ground','B4 C2 A5 F5 H4 J6 J8 F8','B4: logic ground from 5 V converter. A5: dial low. J6: OLED ground. J8: button return.','#384955'],
+  ['3.3 V','B5 C3 H7 J5','B5: dial high. J5: OLED VCC. H7 supplies the tach pull-up.','#a44610'],
+  ['Sense','B7 C7 D5 D4','B7: from R1 only. GP26 reads the junction of R1, R2 and Cdiv.','#6c409e'],
+  ['Dial','B6 C6','B6: potentiometer wiper to GP27. Keep the power switch separate.','#006e72'],
+  ['PWM','B8 C8','B8: GP15 to buffer input, buffer output to fan pin 4. See below.','#1854b5'],
+  ['Tach','B9 C9 D8 D7','B9: fan pin 3 to GP14. Open-collector tach only.','#087447'],
+  ['SDA','J3 I1','J3: OLED SDA to GP0. Use 3.3 V I²C pull-ups only.','#1854b5'],
+  ['SCL','J4 I2','J4: OLED SCL to GP1. Check labels, not connector order.','#006e72'],
+  ['Button','J7 F9','J7: GP11. Normally open switch to J8. Use opposite contact groups.','#6c409e'],
+  ['STAT in*','J9 H2','Optional: isolated open-collector output only, emitter to logic ground. Never connect a charger LED directly.','#965410'],
+  ['GP13*','D2 D9','Optional: R4 in series to GP13. Omit both starred chains and R4 by default. R4 alone does not shift voltage.','#965410']
+]
+const el = id => document.getElementById(id)
+let mirrored=false, selected=-1
+const xy = pad => [250+(mirrored?-1:1)*(pad.charCodeAt(0)-70)*38,75+(Number(pad.slice(1))-1)*38]
+function draw() {
+  const text = (x,y,t,color='#213c43') => `<text x="${x}" y="${y+4}" fill="${color}">${t}</text>`
+  let s = text(250,12,mirrored?'SOLDER SIDE  /  USB-C ↑':'COMPONENT SIDE  /  USB-C ↑')
+  s += '<rect x="26" y="51" width="448" height="449" rx="9" fill="#deebe4"/>'
+  const cols='ABCDEFGHIJK'
+  for(const c of cols) s+=text(xy(c+'1')[0],36,c)
+  for(let i=1;i<=11;i++) s+=text(12,xy('A'+i)[1],i)
+  for(const c of cols) for(let i=1;i<=11;i++) {
+    const [x,y]=xy(c+i)
+    s+=`<circle cx="${x}" cy="${y}" r="4" fill="#a2b9ae"/>`
+  }
+  for(const x of [56,444]) for(const y of [81,470]) s+=`<circle cx="${x}" cy="${y}" r="37" fill="#c6d4ce"/>`+text(x,y,'M2')
+  if(!mirrored) for(const [name,value,a,b] of parts) {
+    const [x,y]=xy(a), w=xy(b)[0]-x
+    s+=`<rect x="${x}" y="${y-11}" width="${w}" height="22" rx="6" fill="#f9d89c"/>`+text(x+w/2,y,name)
+  }
+  const used = new Map()
+  nets.forEach(([name,chain,info,color],i)=>{
+    const pads=chain.split(' ')
+    for(const p of pads) used.set(p,[i,color])
+    if(selected===i) s+=`<polyline points="${pads.map(xy).join(' ')}" stroke="${color}" stroke-width="4" fill="none" stroke-dasharray="6 4"/>`
+  })
+  for(const p of new Set([...Object.keys(pins),...used.keys()])) {
+    const [x,y]=xy(p), [i,color]=used.get(p)||[-2,'#617875']
+    const active=selected===-1||selected===i
+    s+=`<rect x="${x-15}" y="${y-15}" width="30" height="30" rx="${pins[p]?4:15}" fill="${active?color:'#b8ccc3'}"/>`
+    s+=text(x,y,pins[p]||p,active?'white':'#455955')
+  }
+  document.querySelector('svg').innerHTML=s
+  el('hint').textContent=selected<0?'Starred chains and R4 are optional. Leave them out for the first build.':nets[selected][2]
+  el('front').setAttribute('aria-pressed',!mirrored)
+  el('back').setAttribute('aria-pressed',mirrored)
+  Array.from(el('nets').children).forEach((btn,i)=>btn.setAttribute('aria-pressed',i===selected))
+}
+for(const [i,[name,chain,info,color]] of nets.entries()) {
+  const btn=document.createElement('button')
+  btn.innerHTML=`<b>${name}</b><code>${chain}</code>`
+  btn.style.borderLeft=`5px solid ${color}`
+  btn.onclick=()=>{selected=i;draw()}
+  el('nets').append(btn)
+}
+el('leads').innerHTML=nets.map(([name,chain,info])=>`<div><b>${name}</b> · ${info}</div>`).join('')
+el('parts').innerHTML=parts.map(([n,v,a,b])=>`<div><code>${a} – ${b}</code> &nbsp; ${n} · ${v}</div>`).join('')
+el('front').onclick=()=>{mirrored=false;draw()}
+el('back').onclick=()=>{mirrored=true;draw()}
+el('reset').onclick=()=>{selected=-1;draw()}
+draw()
+</script></html>

@@ -1,4 +1,6 @@
 # Electronics – Bill of Materials, Wiring & Notes
+**Custom PCB only.** For the default standalone modules use the [prototype guide](../prototype/README.md) and [module wiring](../prototype/electronics/ELECTRONICS_BOM_AND_WIRING.md). Do not run the PCB reverse-polarity test on the modules.
+
 **Status: Designed for implementation. See `electronics/wiring_diagram.svg` for the visual schematic.**
 
 **MCU: Waveshare RP2040-Zero** (the small board in the photo – RP2040, USB-C,

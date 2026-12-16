@@ -16,9 +16,8 @@
 //          bail's arms on each side, so the folded bail finishes flush.
 //   Base : under the head, front to back, open at the bottom (a bottom
 //          plate closes it). Holds the 4S pack in models/battery_sled.scad
-//          (four cells side by side, axes front to back) with the BMS and
-//          the charger on the sled's lid, and beside it the carrier + PSU
-//          board (electronics/pcb): the Zero and both 12 V / 5 V bucks.
+//          (four cells side by side, axes front to back). The BMS shares
+//          the lid with the fan buck (prototype) or charger (custom PCB).
 //   +X base wall   : dial pot (speed + hard power), USB-C charge port,
 //                    screen button
 //   Rear base wall : Zero USB-C (programming port) cutout + collar, OLED pod
@@ -88,7 +87,7 @@ m4_insert_depth = 8.5;
 base_depth = 100;               // front to back; the head stands on its front
 base_wall = 2.5;
 base_top_t = 2.5;
-base_inner_h = 31;              // plate to roof: sled + lid + BMS
+pcb_inner_h = 31;
 plate_t = 3;
 boss_s = 8;                     // corner bosses for the bottom-plate screws
 m3_insert_d = 4.2;              // M3 heat-set insert pilot: check your kit
@@ -149,14 +148,23 @@ vents = [[20, 42, 42, 62], [-12, 4, 48, 68]];
 vent_w = 2;
 vent_pitch = 5;
 
-/* [Carrier + PSU board (on the bottom plate)] */
+/* [Electronics] */
+electronics = "prototype"; // [prototype, pcb]
+header_gap = 10.5; // perfboard top to Zero underside with sockets fitted
+prototype = electronics == "prototype";
+base_inner_h = prototype ? 51 : pcb_inner_h;
+assert(prototype || electronics == "pcb", "Unknown electronics layout");
 // The board is electronics/pcb/carrier-psu.tsx. Its outline, M2 holes and
 // parts are in carrier_pcb.scad, generated from its build, so the plate's
 // bosses always sit under the board's holes.
 carrier_boss_h = 5;             // the plate's bosses: the board's underside
 carrier_boss_d = 5;
 zero_usb_x = 37.5;              // the Zero's USB-C, and the rear wall's cutout for it
-zero_usb_open = [13.2, 8];      // X, Y: a plug's overmould (up to 12.35 x 6.5) plus print shrinkage
+// One rear opening spans both USB heights so the base survives a plate swap.
+zero_usb_open = [13.2, 8 + header_gap];
+perf_x = zero_usb_x - 15;
+perf_z = base_depth - base_wall - 31;
+mount_holes = prototype ? [for (x = [2, 28], z = [2, 28]) [perf_x+x, perf_z+z]] : carrier_pcb_holes;
 plate_vents = [21, 41, 33, 62]; // X of the first and last slot (5 apart), Z0, Z1: under the board
 
 /* [OLED pod] */
@@ -187,15 +195,16 @@ cavity = fan_size + 2*fan_clearance;            // 120.8
 ci = cavity/2;                                  // 60.4
 head_y0 = -outer_width/2;                       // -70: head bottom = base top
 base_roof = head_y0 - base_top_t;               // -72.5
-base_floor = base_roof - base_inner_h;          // -103.5: plate top
-base_bottom = base_floor - plate_t;             // -106.5
+base_floor = base_roof - base_inner_h;
+base_bottom = base_floor - plate_t;
 duct_x = outer_width/2 - side_recess;           // 63: the duct's side faces, where the bail's teeth are
 duct_in_x = duct_x - duct_wall;                 // 60.6
 duct_in_y = outer_width/2 - duct_wall;          // 67.6
 in_x = outer_width/2 - base_wall;               // 67.5
 in_z0 = base_wall;
 in_z1 = base_depth - base_wall;
-zero_usb_y = base_floor + carrier_boss_h + carrier_pcb_t + 1.0 + 1.6;   // boss + board + Zero + half the receptacle
+usb_low = base_floor + carrier_boss_h + carrier_pcb_t + 1.0 + 1.6;
+zero_usb_y = usb_low + header_gap/2;
 pod_w = oled_pcb[0] + 2 + 2*pod_wall;
 pod_h = oled_pcb[1] + 2 + 2*pod_wall;
 lid_top = base_floor + sled_h + lid_t;
@@ -373,6 +382,19 @@ module zero_collar() {
     }
 }
 
+// Roof prints first. Mirror the plate's peaked tie tunnels into the cavity.
+module roof_guides() {
+    translate([0,base_roof+base_floor,0]) mirror([0,1,0]) {
+        tie_bridge(29,37.5,0); // leave both tunnel mouths clear of the screw boss
+        for (x = [-52,-31,-10]) tie_bridge(x,40,0);
+    }
+    // Open channels for the folded loops. Leave both ends free for bends.
+    for (x = [-64,-41.5,-20.5])
+        translate([x-0.8,base_roof-16,17]) cube([1.6,16.5,29]);
+    // Locate the plate-mounted fuse pair without tethering it to the roof.
+    for (z = [59,88]) translate([-48,base_roof-10,z-0.8]) cube([20,10.5,1.6]);
+}
+
 module base() {
     difference() {
         union() {
@@ -381,6 +403,7 @@ module base() {
                 translate([-in_x, base_floor - 1, in_z0])
                     cube([2*in_x, base_roof - base_floor + 1, in_z1 - in_z0]);
             }
+            if (prototype) roof_guides();
             for (sx = [-1, 1], fz = [0, 1]) corner_boss(sx, fz);
             for (p = join_pts)
                 translate([p[0] - join_boss/2, base_roof - join_boss_h, p[1] - join_boss/2])
@@ -447,7 +470,7 @@ module base() {
 // Zip-tie bridges: wiring tied down near the joints survives a truck.
 // (X, Z, 1 = the tie runs along Z.) The carrier board covers the plate from
 // X 18 to 58.5; its wires plug into latching connectors on it.
-tie_pts = [[6, 93, 1]];
+tie_pts = prototype ? [[6, 93, 1], [17, 93, 1]] : [[6, 93, 1]];
 
 module tie_bridge(x, z, along_z) {
     translate([x, 0, z]) rotate([0, along_z ? 90 : 0, 0])
@@ -466,7 +489,7 @@ module bottom_plate() {
         union() {
             rounded_box_y(outer_width, base_depth, base_bottom, base_floor, corner_r);
             // the carrier board's bosses
-            for (h = carrier_pcb_holes)
+            for (h = mount_holes)
                 translate([h[0], 0, h[1]]) y_cyl(carrier_boss_d, base_floor - 0.5, carrier_boss_h + 0.5);
             for (t = tie_pts) tie_bridge(t[0], t[1], t[2]);
         }
@@ -485,9 +508,9 @@ module bottom_plate() {
                 y_cyl(4.6, base_bottom - 0.1, 1.2, 2.2);
             }
         // board boss pilots (M2 self-tapping)
-        for (h = carrier_pcb_holes)
+        for (h = mount_holes)
             translate([h[0], 0, h[1]]) y_cyl(1.7, base_floor - 1.5, carrier_boss_h + 2);
-        // vent slots under the board's 12 V buck
+        // vent slots under the charger or the PCB's 12 V buck
         for (x = [plate_vents[0] : 5 : plate_vents[1]])
             translate([x - 1, base_bottom - 1, plate_vents[2]]) cube([2, plate_t + 2, plate_vents[3] - plate_vents[2]]);
         // recesses for stick-on feet
@@ -533,25 +556,36 @@ module oled_pod() {
 bms_size = [46, 8, 60];         // X, Y (incl. balance header), Z; on the sled lid
 charger_size = [25, 8, 35];     // 4S Type-C boost charger
 bms_pos = [sled_x0 + 3, sled_z0 + 8];          // X0, Z0 on the lid
-charger_pos = [sled_x0 + 55, sled_z0 + 29];    // on the lid beside the BMS, under the roof's vents
+charger_pos = prototype ? [18, 30] : [sled_x0 + 55, sled_z0 + 29];
+mount_tape = 0.5;
+buck_size = [17, 5 + mount_tape, 22];
+module logic_buck() { translate([20, base_floor, 4]) cube(buck_size); }
+module fan_buck() { translate([sled_x0 + 55, lid_top, sled_z0 + 40]) cube(buck_size); }
 
 module fan_keepout() {
     translate([-fan_size/2, -fan_size/2, fan_z0]) cube([fan_size, fan_size, fan_thickness]);
 }
 module cells_keepout() { translate([sled_x0, base_floor, sled_z0]) cells(); }
 module sled_placed() { translate([sled_x0, base_floor, sled_z0]) { sled(); sled_lid(); } }
-module bms_keepout() { translate([bms_pos[0], lid_top, bms_pos[1]]) cube(bms_size); }
-module charger_keepout() { translate([charger_pos[0], lid_top, charger_pos[1]]) cube(charger_size); }
+module bms_keepout() { translate([bms_pos[0], lid_top, bms_pos[1]]) cube(bms_size + [0,mount_tape,0]); }
+module charger_keepout() { translate([charger_pos[0], prototype ? base_floor : lid_top, charger_pos[1]]) cube(charger_size + [0,mount_tape,0]); }
 // the carrier board on its bosses, and every part on it to its height
 // (mated plugs and wire bends included); the Zero's USB-C sticks out 0.5 at the back
 module carrier_pcb_board() {
-    translate([0, base_floor + carrier_boss_h + carrier_pcb_t, 0]) rotate([90, 0, 0])
-        linear_extrude(carrier_pcb_t) polygon(carrier_pcb_outline);
+    if (prototype)
+        translate([perf_x, base_floor + carrier_boss_h, perf_z]) cube([30, carrier_pcb_t, 30]);
+    else
+        translate([0, base_floor + carrier_boss_h + carrier_pcb_t, 0]) rotate([90, 0, 0])
+            linear_extrude(carrier_pcb_t) polygon(carrier_pcb_outline);
 }
 module carrier_pcb_parts() {
-    for (q = carrier_pcb_parts)
-        translate([q[0], base_floor + carrier_boss_h + carrier_pcb_t, q[1]])
-            cube([q[2] - q[0], q[4], q[3] - q[1] + (q[5] == "U1" ? 0.5 : 0)]);
+    if (prototype)
+        translate([zero_usb_x - 9, base_floor + carrier_boss_h + carrier_pcb_t, perf_z + 6.5])
+            cube([18, header_gap + 5, 24]); // socket stack, Zero and connector
+    else
+        for (q = carrier_pcb_parts)
+            translate([q[0], base_floor + carrier_boss_h + carrier_pcb_t, q[1]])
+                cube([q[2] - q[0], q[4], q[3] - q[1] + (q[5] == "U1" ? 0.5 : 0)]);
 }
 module carrier_pcb_keepout() { carrier_pcb_board(); carrier_pcb_parts(); }
 module pot_keepout() {          // body + switch + terminals, and the bushing through the wall
@@ -582,7 +616,8 @@ module openings_keepout() {
     // each vent slot is open
     for (v = vents) for (x = [v[0] : vent_pitch : v[1]])
         translate([x - vent_w/2 + 0.3, base_roof - 0.5, v[2] + 0.5]) cube([vent_w - 0.6, base_top_t + 1, v[3] - v[2] - 1]);
-    translate([zero_usb_x - 6, zero_usb_y - 3.5, in_z1 - 0.5]) cube([12, 7, 18]);
+    for (y = [usb_low, usb_low + header_gap])
+        translate([zero_usb_x - 6.175, y - 3.5, in_z1 - 0.5]) cube([12.35, 7, 18]);
     translate([(cable_slot[0] + cable_slot[1])/2 - 5, base_roof - 3, (cable_slot[2] + cable_slot[3])/2 - 3.5])
         cube([10, -ci - base_roof + 4, 7]);
 }

@@ -2,8 +2,8 @@
 
 From printed parts to a running fan, in order. The details live elsewhere; this guide is the sequence:
 - printing: [PRINTING.md](PRINTING.md);
-- wiring and safety: [the electronics doc](../electronics/ELECTRONICS_BOM_AND_WIRING.md);
-- the carrier + PSU board: [its README](../electronics/pcb/README.md);
+- default: [prototype dimensions](../prototype/README.md) and [module wiring](../prototype/electronics/ELECTRONICS_BOM_AND_WIRING.md). Use the new dimensions here over the archived layout;
+- optional PCB only: [wiring and safety](../electronics/ELECTRONICS_BOM_AND_WIRING.md) and [board assembly](../electronics/pcb/README.md);
 - firmware: [firmware/README.md](../firmware/README.md).
 
 Two parts are still waiting on what arrives:
@@ -12,14 +12,14 @@ Two parts are still waiting on what arrives:
 
 ## 0. Have ready
 - **Printed:** head, faceplate, bail, base, bottom plate, battery sled and lid (PLA), and later the OLED pod.
-- **Hardware:** the list in PRINTING.md ("Order now"): the fixings, the board and its parts, the JST XH plugs.
+- **Hardware:** the fixings and electronics for your build in PRINTING.md. Use the four-boss plate for the prototype.
 - **Tools:**
   - soldering iron with a heat-set insert tip;
-  - a fine tip and flux, or hot air, for the board's MP1584 chips;
+  - fine tip and flux for the perfboard (hot air optional for the custom PCB);
   - multimeter;
   - a current-limited bench power supply, for the board test;
   - wire strippers, side cutters, heat-shrink, isopropyl;
-  - a JST XH crimper, unless you use pre-crimped leads;
+  - a JST XH crimper if using XH connectors without pre-crimped leads;
   - a spot welder if your cells have no tabs.
 - **Wire:** 18 AWG red/black for power; 26 AWG in several colours for signals.
 
@@ -37,12 +37,17 @@ Two parts are still waiting on what arrives:
 - [ ] Faceplate on the front: M2 × 6 into the inserts. (The rear grille is part of the head.)
 
 ## 3. Electronics on the bench
-### 3a. The board
+### 3a. Prototype (default)
+- [ ] Dry-fit the socketed Zero on the 30 × 30 mm carrier. Verify cable access and all four mounting screws per the [prototype guide](../prototype/README.md). Use insulated flying leads for the fan connector. Verify socket continuity and polarity with the Zero removed.
+- [ ] With the battery, USB, Zero and fan disconnected, power each adjustable MP1584 separately from a current-limited bench supply at 15 V. Set and label 5.0 V for the Zero and 12.0 V for the fan. Verify both again under load. **Never reverse the leads on the modules or feed the pack directly to the Zero.**
+- [ ] Follow the [module circuit](../prototype/electronics/ELECTRONICS_BOM_AND_WIRING.md#protection-and-sensing) for the fused switched bus, common ground, divider, tach and isolation. Leave charger status disconnected until it is safe for 3.3 V logic in all states. Continue at 3c.
+
+### 3b. Custom PCB only (skip for prototype)
 - [ ] Solder it up as [its README](../electronics/pcb/README.md) says ("Assembly"): the MP1584s first, the through-hole connectors last, each header the way its silk outline draws it (the fan header's peg fits its hole only one way; each JST header's slotted wall goes where the silk draws the slots), then its mated plug's pin-1 wire checked at the triangle before soldering. Solder the Zero with its USB-C end flush with the board's rear edge, not set back: a plug's body reaches below the board's top face. The designators aren't on the board: [`assembly.png`](../electronics/pcb/assembly.png) is the map.
 - [ ] D_CLAMP, the 1N4148WS: fit it only if the charger's status pin measured over 3.3 V.
 - [ ] Test it before anything is plugged in (J2–J7 empty): the bench supply on J1 at 12–16.8 V, limited to 100 mA. Against TP_GND, TP_12V should read 11.8–12.0 V, TP_5V about 4.6–4.8 V and TP_3V3 3.3 V. Idle current is tens of mA. The outputs are set by resistors: there is nothing to adjust. Then swap the supply's leads on J1 for a moment: it should draw nothing (the reverse-polarity FET blocks).
 
-### 3b. The board on the plate
+#### The custom board on the plate
 - [ ] It needs no drilling: lay it on the bottom plate, and its 8 holes sit on the plate's 8 bosses, with the Zero's USB-C at the rear edge. A plate printed for the old perfboard (4 bosses) or for the v2 board (one boss at (56.2, 47), now (55.7, 42.6)) won't fit: reprint it (PRINTING.md, plate 06).
 
 ### 3c. The battery pack
@@ -56,6 +61,9 @@ Two parts are still waiting on what arrives:
 - [ ] BMS on the lid (foam tape). Connect **B− first, then B1, B2, B3, B+**, and check the BMS output reads the pack voltage.
 
 ### 3d. The harness
+For the prototype, follow the [harness map, colours and cut list](../prototype/electronics/HARNESS.md). Dry-fit the plugs and both fuse holders before installing cells. Skip the PCB connector table and continue at §4.
+
+#### Custom PCB only
 Cut every wire below to length, label both ends, and heat-shrink every soldered joint. Nothing is spliced: at the board, each lead ends in a plug or in J1's screw terminal (below). Lengths come from the 3D layout, with 20 % extra and 30 mm for the ends. Wires from the plate to a wall part include a **100 mm service loop**, so the plate can be lowered beside the base with everything still connected.
 
 | Wire | From → to | Gauge / colour | Cut |
@@ -85,12 +93,14 @@ Turn the base upside down on a soft cloth.
   - **OLED pod**: screw the module to its posts first, then the pod onto the rear wall with 2× M2 × 10.
 - [ ] Bottom-plate parts:
   - the sled: 2× M2 × 8 up through the plate;
-  - the charger: on the sled's lid beside the BMS, foam tape;
-  - the board: 8× M2 × 6 into the plate's bosses, its USB-C at the rear wall.
-- [ ] Lead the wiring to the board, the dial OFF, but don't connect it yet: the first power-up (below) connects J1, then the plugs, in order. Zip-tie the wiring to the tie bridge behind the sled: the plugs latch, so it needs only the one.
+  - prototype: 4× M2 × 6 through the perfboard. Use insulating mounting tape for the 5 V buck at the front, charger over the plate vents and 12 V buck beside the BMS on the lid. Keep slots clear and check retention. Secure leads at both rear tie bridges;
+  - PCB only: charger beside the BMS on the lid, board on 8× M2 × 6 with USB-C at the rear. Tie the harness behind the sled.
+- [ ] Keep power disconnected until the checks below.
 
 ## 5. First power-up
-Plate still beside the base, the dial OFF. Follow **"First power-up, in this order"** in the electronics doc: the board test (done in 3a), then pack, fuse and switch with J2–J7 unplugged, the Zero, and the fan last.
+**Prototype:** follow [module first power-up](../prototype/electronics/ELECTRONICS_BOM_AND_WIRING.md#first-power-up-in-this-order). Verify both rails at their destinations before fitting loads. Power down between connections. Disconnect external power and isolate the buck's 5 V feed before USB programming. Connect the fan last.
+
+**PCB only:** follow [board first power-up](../electronics/ELECTRONICS_BOM_AND_WIRING.md#first-power-up-in-this-order) with J2–J7 unplugged initially.
 
 ## 6. Firmware and calibration
 - [ ] Flash MicroPython to the Zero (hold BOOT, plug in USB, copy the UF2), then copy `main.py`, `fanlogic.py`, `ssd1306.py` with Thonny.

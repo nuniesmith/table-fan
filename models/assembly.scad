@@ -4,6 +4,7 @@
 // file (see README).
 
 include <bail.scad>
+include <harness.scad>
 bail_part = "none";
 use <faceplate.scad>
 use <knob.scad>
@@ -11,11 +12,13 @@ use <knob.scad>
 /* [View] */
 bail_angle = 0;                 // 0 = up (carry / hang); 90 = folded back along the duct; 15 deg steps
 show_faceplates = true;
+show_harness = true;
 view = "full";                  // [full, cutaway, base_layout]: cutaway slices off the -X half;
                                 // base_layout shows the base below its roof, from above
 upright = true;                 // stand it up for OpenSCAD's Z-up view (the models are Y-up)
 
 module assembled() {
+    if (show_harness) harness();
     color("SteelBlue") head();
     color("LightSteelBlue") base();
     color("SlateGray") bottom_plate();
@@ -29,6 +32,7 @@ module assembled() {
     color("Teal") cells_keepout();
     color("Green") bms_keepout();
     color("RoyalBlue") charger_keepout();
+    if (prototype) color("DeepSkyBlue") { logic_buck(); fan_buck(); }
     color("DarkGreen") carrier_pcb_board();
     color("MediumPurple") carrier_pcb_parts();
     color("Gold") { pot_keepout(); usb_socket_keepout(); button_keepout(); }

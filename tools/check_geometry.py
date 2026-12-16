@@ -21,6 +21,7 @@ minute on 16 cores. Exit status 1 if anything fails.
 """
 
 import argparse
+from functools import partial
 import os
 import shutil
 import struct
@@ -33,6 +34,12 @@ from pathlib import Path
 MODELS = Path(__file__).resolve().parent.parent / "models"
 
 # (check, kind, what it guards against)
+HARNESS_CHECKS = [
+    ("harness_shell", "clear", "harness clears the shell, plate, tie bridges and mounting hardware"),
+    ("harness_boards", "clear", "harness clears the sled, controls and electronics"),
+    ("harness_internal", "clear", "packages clear each other, unrelated routes and stored slack"),
+]
+
 CHECKS = [
     ("airflow", "clear", "nothing but the rear grille behind the fan's blades"),
     ("fan_vs_head", "clear", "the fan fits its cavity"),
@@ -44,7 +51,7 @@ CHECKS = [
     ("boards_vs_body", "clear", "BMS, charger, carrier board (each part to its height), pot, USB-C, button and the rear screws fit the base"),
     ("boards_vs_each_other", "clear", "those parts, the sled and the fan don't overlap (pot vs fan and board included)"),
     ("pcb_on_bosses", "touch", "the carrier board bears on the plate's bosses"),
-    ("pcb_bosses_whole", "clear", "each of the board's 8 bosses is whole: no vent or recess cuts into one"),
+    ("pcb_bosses_whole", "clear", "each board boss is whole: no vent or recess cuts into one"),
     ("openings", "clear", "USB-C, button, Zero plug, fan cable (slot + floor groove) and vents are open"),
     ("bail_sweep", "clear", "loosened, the bail swings from up to folded without hitting anything"),
     ("bail_detents", "clear", "at every 15 deg step the bail's teeth mesh with the wall's"),
@@ -62,6 +69,9 @@ CHECKS = [
 # --self-test: one deliberate breakage per check, which must make it fail.
 # A check that still passes here can't see what it claims to guard.
 MUTATIONS = {
+    "harness_shell": {"wire_h": "base_inner_h"},
+    "harness_boards": {"wire_h": "lid_top-base_floor"},
+    "harness_internal": {"fuse_size": "[32,11,24]"},
     "airflow": {"column_inner": "30"},                  # columns reach into the blades
     "fan_vs_head": {"fan_clearance": "-0.5"},           # cavity smaller than the fan
     "fan_on_ledges": {"column_inner": "61"},            # no columns under the fan
@@ -72,7 +82,7 @@ MUTATIONS = {
     "boards_vs_body": {"charger_pos": "[50, 4]"},       # charger out through the +X wall
     "boards_vs_each_other": {"charger_pos": "[-40, 30]"},  # charger onto the BMS
     "pcb_on_bosses": {"carrier_boss_d": "0.01"},        # no bosses under the board
-    "pcb_bosses_whole": {"plate_vents": "[21, 41, 26, 62]"},   # a vent slot under the (40.5, 30.2) boss
+    "pcb_bosses_whole": {"plate_vents": "[21, 41, 26, 72]"},   # cuts a boss in either layout
     "openings": {"cable_groove_depth": "1"},            # cable groove too shallow for the cable
     "bail_sweep": {"bail_len": "50"},                   # bar hits the head's top rear edge
     "bail_detents": {"tooth_n": "23"},                  # teeth out of step with 15 deg
@@ -91,6 +101,7 @@ MUTATIONS = {
 PARTS = [
     ("head", "fan_housing.scad", "part", "head"),
     ("base", "fan_housing.scad", "part", "base"),
+    ("fuse_shelf", "fuse_shelf.scad", None, None),
     ("bottom_plate", "fan_housing.scad", "part", "plate"),
     ("oled_pod", "fan_housing.scad", "part", "pod"),
     ("battery_sled", "battery_sled.scad", "sled_part", "print_sled"),
@@ -154,8 +165,8 @@ def stl_manifold(path):
     return bad == 0 and bool(edges), bad
 
 
-def render(openscad, scad, defines, out, raw=None):
-    cmd = [openscad, "-o", str(out)]
+def render(openscad, scad, defines, out, raw=None, *, electronics="prototype"):
+    cmd = [openscad, "-o", str(out), "-D", f'electronics="{electronics}"']
     for k, v in defines.items():
         cmd += ["-D", f'{k}="{v}"']
     for k, v in (raw or {}).items():
@@ -221,15 +232,15 @@ def passes(kind, vol):
     return vol > TOUCH_MIN if kind == "touch" else vol < EMPTY_TOL
 
 
-def self_test(openscad, tmp):
-    kinds = {name: kind for name, kind, _ in CHECKS}
+def self_test(export, tmp, checks):
+    kinds = {name: kind for name, kind, _ in checks}
     missing = set(kinds) - set(MUTATIONS)
     if missing:
         print("no mutation for: " + ", ".join(sorted(missing)))
         return 1
     bad = 0
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        futs = {name: pool.submit(render, openscad, "checks.scad", {"check": name},
+        futs = {name: pool.submit(export, "checks.scad", {"check": name},
                                   tmp / f"mut_{name}.stl", MUTATIONS[name]) for name in kinds}
         print(f"{'check':22} {'broken by':34} {'volume mm3':>11}  result")
         for name, fut in futs.items():
@@ -247,10 +258,17 @@ def self_test(openscad, tmp):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--stl", metavar="DIR", help="keep the printable parts' STLs here")
+    ap.add_argument("--electronics", choices=("prototype", "pcb"), default="prototype")
     ap.add_argument("--self-test", action="store_true", help="break each check on purpose; each must fail")
     ap.add_argument("--overhangs", action="store_true",
                     help="list each part's bridges and overhangs, and estimate its filament")
+    ap.add_argument("--harness-only", action="store_true", help="only check prototype wiring clearance")
     args = ap.parse_args()
+    if args.harness_only and (args.electronics != "prototype" or args.overhangs or args.stl):
+        ap.error("--harness-only requires the prototype and cannot export parts")
+    checks = [] if args.harness_only else CHECKS.copy()
+    if args.electronics == "prototype":
+        checks.extend(HARNESS_CHECKS)
 
     openscad = os.environ.get("OPENSCAD") or shutil.which("openscad")
     if not openscad:
@@ -259,11 +277,12 @@ def main():
     ver = subprocess.run([openscad, "--version"], capture_output=True, text=True)
     print((ver.stdout + ver.stderr).strip().splitlines()[0])
     tmp = Path(tempfile.mkdtemp(prefix="fan-checks-"))
+    export = partial(render, openscad, electronics=args.electronics)
     if args.self_test:
-        sys.exit(self_test(openscad, tmp))
+        sys.exit(self_test(export, tmp, checks))
     if args.overhangs:
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-            futs = [(label, pool.submit(render, openscad, scad, {var: val} if var else {}, tmp / f"{label}.stl"))
+            futs = [(label, pool.submit(export, scad, {var: val} if var else {}, tmp / f"{label}.stl"))
                     for label, scad, var, val in PARTS]
             print("Downward faces above the bed, as printed: each should be a bridge (supported at both")
             print("ends) or under ~3 mm. Filament assumes 4 perimeters, 25% infill, ASA at 1.07 g/cm3.\n")
@@ -283,11 +302,11 @@ def main():
         sys.exit(0)
     jobs = []
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
-        for name, kind, why in CHECKS:
-            fut = pool.submit(render, openscad, "checks.scad", {"check": name}, tmp / f"check_{name}.stl")
+        for name, kind, why in checks:
+            fut = pool.submit(export, "checks.scad", {"check": name}, tmp / f"check_{name}.stl")
             jobs.append(("check", name, kind, why, fut))
-        for label, scad, var, val in PARTS:
-            fut = pool.submit(render, openscad, scad, {var: val} if var else {}, tmp / f"{label}.stl")
+        for label, scad, var, val in ([] if args.harness_only else PARTS):
+            fut = pool.submit(export, scad, {var: val} if var else {}, tmp / f"{label}.stl")
             jobs.append(("part", label, None, None, fut))
 
         failed = 0

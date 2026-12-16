@@ -2,18 +2,20 @@
 
 3D-printable enclosure + electronics for a rechargeable desk/truck fan based on the Noctua NF-F12 industrialPPC-3000 PWM.
 
+**Default: [perfboard prototype](prototype/README.md)** with a socketed Zero and two standalone MP1584s. Check the header height before slicing plates 06 and 07. For the custom board, pass `--electronics pcb` to both `tools/check_geometry.py` and `tools/slice.py`.
+
 ## Current Status
 - **Mechanical**: Design pass 4 (2026-10-20: a deeper head, and a bail that locks and folds flush).
   - The fan sits at the front of the head, in a full-width frame with a grille. Behind it, a duct runs back to the base's rear face and is closed by a grille printed with the head; nothing else is behind the fan.
-  - Under the head, the base holds the 4S pack (cells side by side, axes front to back), the BMS and charger on the sled's lid, and the carrier + PSU board (the Zero and both bucks).
+  - Under the head, the base holds the 4S pack, protection board, charger, regulators and Zero.
   - Dial, charge port and screen button are on the base's left (+X) wall; the OLED pod and the Zero's USB-C are on its back.
   - A U-bail on the head carries it or hangs it, with 46 mm of hook room over the top. Teeth round its pivots lock it every 15°, clamped by thumb screws, and folded, its arms lie flush in recesses along the duct's sides.
   - Every part renders manifold, and `tools/check_geometry.py` checks the fits. The test prints are the first parts printed.
   - Review 2 (2026-10-19) readied it for printing: the fan cable has a path, the charger is vented, the button and pot mounts are stronger, the fit allows for ASA's shrink, and there are test prints. **Start with [docs/PRINTING.md](docs/PRINTING.md)**: what to print first, settings, and what to order now. Then [docs/BUILD.md](docs/BUILD.md) takes it from printed parts to a running fan.
 - **Electronics**: Fully documented BOM, pinout, wiring diagram (SVG schematic). Parts ordered Oct 17, 2026.
-  - The carrier + PSU board v2.3 ([electronics/pcb/](electronics/pcb/README.md)) replaces the perfboard and the MP1584 modules: the Zero, both bucks, reverse-polarity protection and a connector for every lead on one board. Gerbers are ready to order, checked by `tools/check_pcb.py`. (v2's Gerbers were mirrored: don't order them.)
+  - Optional upgrade: [carrier + PSU board v2.3](electronics/pcb/README.md) replaces the perfboard and both MP1584 modules. Don't order v2's mirrored Gerbers.
 - **Firmware**: MicroPython in `firmware/`.
-- **Next**: measure the parts as they arrive ("Verify on arrival" in the electronics doc), order the board, print, bench-test.
+- **Next**: measure the modules and socket stack, check the fit tests and bench-test the prototype before ordering a PCB.
 
 | Front, bail up | Back, bail folded | Side, bail folded flush |
 |---|---|---|
@@ -21,9 +23,9 @@
 
 | Base from above (back at the top, knob on the left = +X) | Cut through the middle |
 |---|---|
-| ![Base layout](docs/images/base_layout.png) | ![Cutaway](docs/images/cutaway.png) |
+| ![Prototype layout](docs/images/prototype.png) | ![PCB cutaway](docs/images/cutaway.png) |
 
-In the base: the sled's lid (brown) carries the BMS (green) and the charger (blue). Beside the sled, the carrier + PSU board (dark green, its parts purple) sits on the plate with the Zero at the back, and the pot, USB-C socket and button (gold) are on the +X wall. Rendered from `models/assembly.scad` (`view` = full, base_layout, cutaway).
+The prototype has two cyan regulators, a blue charger and a purple Zero. The cutaway and exterior views show the earlier PCB build; the new rear USB opening is taller.
 
 ## Folder Structure
 ```
@@ -83,7 +85,7 @@ table-fan/
 - the fan fits, bears on its corner columns, and its bolts reach their inserts;
 - the head-to-base screws seat without bottoming out in their inserts;
 - the cells fit the sled, and the sled, boards, dial, charge port and button fit the base without touching each other;
-- the carrier + PSU board bears on the plate's bosses, and each boss is whole;
+- the selected board bears on the plate's bosses, and each boss is whole;
 - the openings go through: charge port, button, Zero plug, vents, and the fan cable's slot and floor groove;
 - a press on the button bears on a floor, not on glue;
 - the bail swings from up to folded without hitting anything, its teeth mesh at every 15° step and bear when clamped, it folds flush with the sides, and it leaves at least 40 mm of hook room;
@@ -98,8 +100,7 @@ Run it after changing any dimension. `--self-test` breaks each check on purpose,
 ## Key Design Features
 - Fits a standard 120 × 120 × 25 mm fan: four M3 bolts through its corner holes into heat-set inserts in four corner columns behind it
 - A grille in front on 4× M2 screws into heat-set inserts; the same pattern closes the duct at the back, printed with the head
-- Base: the 4S1P pack boxed in a sled with the BMS and the charger on its lid, and beside it the carrier + PSU board with the Zero and both MP1584 bucks. Take the bottom plate off and everything is in reach
-- Vent slots over the charger and the board's 12 V buck open into the duct, so the fan draws air past them; every lead plugs into the board, so the bottom plate needs only one zip-tie bridge
+- Base: the 4S1P pack sits in a sled with the BMS and 12 V buck on its lid. The 5 V buck, charger and perfboard sit on the removable plate with two harness tie points.
 - A groove across the fan cavity's floor leads the fan's cable from its corner to the slot into the base
 - Dial (speed + hard power), USB-C charge port and screen button on the left (+X) side
 - OLED pod and the Zero's USB-C (programming port) on the back
@@ -116,7 +117,7 @@ Run it after changing any dimension. `--self-test` breaks each check on purpose,
    - Put it in with the airflow arrow pointing out of the front.
    - Fix it with 4× M3 × 30 from the front through its corner holes into the columns' inserts.
 4. Faceplate on the front: M2 × 6.
-5. Electronics on the bottom plate and the sled's lid (electronics doc): the carrier + PSU board on 8× M2 × 6. Then the plate: 4× M3 × 8 countersunk.
+5. Fit the perfboard with 4× M2 × 6 (8 for the optional PCB). Then the plate: 4× M3 × 8 countersunk.
 6. Bail: an M4 × 16 thumb screw each side, through a washer and the arm into the pivot insert, with the arm's teeth against the wall's. Hand-tight locks it; loosen about two turns to move it a step.
 
 Truck vibration backs screws out of printed parts. Put a plastic-safe threadlocker (e.g. Vibra-TITE VC-3) on the fan bolts and the faceplate screws, but not on the bail's thumb screws, which you turn by hand: an M4 wave washer under each keeps it tight, and check them before a drive.

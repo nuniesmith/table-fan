@@ -1,6 +1,6 @@
 # Printing and prep
 
-Everything except the OLED pod can be printed before the parts arrive. The pod
+**Prototype: use the 51 mm cavity and fuse shelf.** Verify the [harness dimensions](../prototype/electronics/HARNESS.md) before printing. The 31 mm base is for the custom PCB only. The pod
 waits for the module, so its hole spacing can be measured first. Run
 `python3 tools/check_geometry.py` after changing any dimension. This build is
 **PLA**; once the parts are printed, [BUILD.md](BUILD.md) takes it from there.
@@ -16,15 +16,17 @@ waits for the module, so its hole spacing can be measured first. Run
    | `sled_end` | A cell slides in without force or rattle | Tight: raise `cell_gap` in `battery_sled.scad` |
    | `side_wall` | The dial pot's bushing, the knob recess, the charge socket and the button | Print it when those parts arrive (below) |
 2. **Head**, the **faceplate** and the **bail**, once `fan_fit` and `bail_joint` have passed: these depend only on the fan's standard size.
-3. **Sled + lid** and the **bottom plate**. The plate now has 8 bosses for the carrier + PSU board (v2.1 to v2.3 share them). If you printed it before, with 4 bosses for the old perfboard or for the v2 board (one boss at (56.2, 47), now (55.7, 42.6)), reprint it (the sled hasn't changed).
+3. **Sled + lid and bottom plate**. Check the [prototype measurements](../prototype/README.md) first. The default plate has four bosses on 26 × 26 mm centres. Neither the old 21 × 26 plate nor the eight-boss PCB plate fits. Re-slice 06 and 07: the new base has a shared, taller USB opening. New files need manifest verification and individual approval before printing.
 4. **Base**. It depends on the pot, charge socket and button, so print `side_wall` with the real parts first. To print it sooner, check the WH138 against the listing (M7 bushing, 24 mm body) and plan to file the 13 × 10 socket opening if your socket differs.
 5. **OLED pod**: sized from the module's listing. Check that its mounting holes are 23.3 × 23.8 mm apart before printing; otherwise set `oled_hole_dx` / `oled_hole_dy` and re-slice.
 
 The knob is a backup only: the aluminium knob ships with the pot.
 
-**Filament**: about 535 g of PLA for the whole fan plus about 80 g of test prints, as sliced in the plate table below. One 1 kg spool covers it, with room to reprint anything but the head.
+**Filament**: about 571 g of PLA for the whole fan plus about 79 g of test prints.
 
 ## Ender-3 Neo, in PLA
+Use PrusaSlicer 2.8.1 for these estimates. Debian's 2.9.2 build crashed on `--merge` for plates 01, 05 and 06. On Linux pass the extracted 2.8.1 AppImage's `AppRun` to `--prusaslicer` if that happens.
+
 Nine plates, sliced from Creality's own Ender-3 Neo + Generic PLA profiles
 (`slicing/ender3-neo-pla.ini`, below). Every one fits the 220 × 220 bed, needs
 no supports, and starts by homing and probing the bed (`G28`, `G29`). Print
@@ -38,16 +40,18 @@ them in number order:
 | 03 | Head: the frame, duct, corner columns and rear grille in one | 28 h 09 | 267 g |
 | 04 | Faceplate, for the front | 5 h 28 | 43 g |
 | 05 | Bail + sled lid | 4 h 23 | 45 g |
-| 06 | Bottom plate + battery sled | 8 h 24 | 82 g |
-| 07 | Base | 9 h 22 | 90 g |
+| 06 | Prototype bottom plate + battery sled | 8 h 22 | 81 g |
+| 07 | Prototype base + fuse shelf | 13 h 26 | 128 g |
 | 08 | OLED pod (check the module's holes first) | 1 h 05 | 7 g |
 
-About 65 hours and 610 g of PLA in all. Print 01, 02 and 02b first, and
+About 69 h 10 and 650 g of PLA in all. Print 01, 02 and 02b first, and
 check them before going on (see "Print order" above): the head alone is more
 than a day. If a test shows a fit is off,
 change the dimension and re-slice:
 
-    python3 tools/slice.py --prusaslicer /path/to/prusa-slicer   # writes gcode/
+    python3 tools/slice.py --prusaslicer /path/to/prusa-slicer   # gcode/prototype/pla/
+
+For the optional eight-boss PCB plate, add `--electronics pcb` to both the geometry check and slicer. Output goes to `gcode/pcb/pla/`. Use separate STL directories too.
 
 Before the first plate:
 - **Set the Z offset** on the printer, so the first layer of plate 01 is right. Every print re-probes the bed, which adds about 2 minutes.
@@ -59,7 +63,7 @@ To slice by hand instead, import `slicing/ender3-neo-pla.ini` in PrusaSlicer (Fi
 ### If you ever reprint in PETG
 PLA is the build. If the fan ever needs to take more heat, the same files print in PETG: the same seven plates and about the same times, using about 490 g:
 
-    python3 tools/slice.py --prusaslicer /path/to/prusa-slicer --material petg   # writes gcode/petg/
+    python3 tools/slice.py --prusaslicer /path/to/prusa-slicer --material petg   # gcode/prototype/petg/
 
 - **235 °C**, not Creality's 240: the Neo's hotend is PTFE-lined to the nozzle, and PTFE starts to break down above about 240 °C.
 - Bed 70 °C. Part fan 20–50 %, off for the first 3 layers, full for bridges.
@@ -96,15 +100,14 @@ Not in the Oct 17 order, or decided since. Skip what's already in your kits.
   - M3 × 8 pan or button head ×2 (head to base, rear);
   - M3 × 8 countersunk ×4 (bottom plate);
   - **M4 × 16 knurled thumb screws ×2** (DIN 464), 2 steel washers and 2 M4 wave washers (bail);
-  - M2 self-tapping screws, 5–10 mm, about 20, of which 8 are M2 × 6 for the board.
-- No longer needed: the fan's M3 nuts, the bail's M4 × 12 and nylon washers, and four of the M2 inserts and screws (there's one faceplate now). Nor, in the fan, the perfboard, the MP1584 mini modules and the 1N5819s: keep the minis as bench spares.
-- **The carrier + PSU board**: 5 from JLCPCB or PCBWay, from `electronics/pcb/gerber/` zipped (2 layers, 1.6 mm, 1 oz). Its parts from LCSC, from the BOM in [electronics/pcb/README.md](../electronics/pcb/README.md); check the 52.3k's stock (any 0805 1 % 52.3k works).
-- **JST XH plugs** (2.50 mm) for the board's signal headers: XHP-2 ×3, XHP-3 and XHP-4 housings with SXH crimps, or pre-crimped XH leads (BUILD.md, the harness).
+  - M2 self-tapping screws, 5–10 mm, about 20, including four M2 × 6 for the perfboard.
+- **Prototype**: 30 × 30 mm perfboard, sockets for the headered Zero, two MP1584 minis, insulating tape and the [prototype wiring parts](../prototype/electronics/ELECTRONICS_BOM_AND_WIRING.md).
+- **PCB upgrade only**: [carrier board, components and signal plugs](../electronics/pcb/README.md), eight M2 × 6 screws.
 - **Screen button**: 6 × 6 mm tactile switch, **8–9.5 mm tall**. It sits in a pocket in the wall, so a short one's stem won't reach out of it.
 - **Electronics**, from the electronics doc:
-  - 2 A fuse + inline holder (or a 1.5 A PTC);
+  - prototype: 2 A load fuse and separate charge fuse, holders and [inline connector pairs](../prototype/electronics/HARNESS.md); for the PCB follow its own BOM;
   - 5.1k × 2, if the USB-C socket has no CC pull-downs;
-  - on the board, from its BOM: the battery divider, the tach filter, the SS14, the status pin's 10k, and a 1N4148WS clamp to fit only if the charger's status pin measures over 3.3 V.
+  - battery divider, tach filter and supply isolation per the selected circuit. Leave charger status disconnected until its logic levels are verified.
 - **Cells**: tabbed cells, or nickel strip and a spot welder (a handheld one is fine). Never solder to a cell.
 - **Misc**:
   - plastic-safe threadlocker (e.g. Vibra-TITE VC-3);

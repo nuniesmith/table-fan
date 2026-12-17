@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Table Fan — Carrier + PSU board v2.3
+// Table Fan — Carrier + PSU board v2.4
 // Replaces the perfboard carrier AND both MP1584 mini buck modules.
 // 2-layer, 1.6 mm FR4, parts on top. Local coords are the board seen from its
 // top, which is the base seen from above with its rear wall up: +x = base -X
@@ -93,7 +93,7 @@ const ZeroModule = (p: At) => (
       "3V3": "net.V3",
       GP27: "net.DIAL_WIPER",
       GP26: "net.BATT_SENSE",
-      GP15: "net.FAN_PWM",
+      GP15: "net.PWM_LOGIC",
       GP0: "net.OLED_SDA",
       GP1: "net.OLED_SCL",
       GP14: "net.FAN_TACH",
@@ -614,9 +614,7 @@ export default () => (
     // FAN_TACH into VIN near buck A); tools/check_pcb.py verifies the result
     autorouterVersion="beta_pipeline7"
     defaultTraceWidth={0.3}
-    // Two phases: every other net first, then GND, which the pours carry;
-    // the router adds GND traces and vias only where a pad's patch of pour
-    // needs joining to the rest
+    // Route the signals and supplies; stitch GND through the two pours.
     routeRemaining={false}
     // tscircuit's routing DRC counts only traces, not copper joined through
     // the bottom planes and their vias; tools/check_pcb.py checks the copper
@@ -636,6 +634,7 @@ export default () => (
     <net name="BATT_SENSE" routingPhaseIndex={0} />
     <net name="FAN_TACH" routingPhaseIndex={0} />
     <net name="FAN_PWM" routingPhaseIndex={0} />
+    <net name="PWM_LOGIC" routingPhaseIndex={1} />
     <net name="DIAL_WIPER" routingPhaseIndex={0} />
     <net name="OLED_SDA" routingPhaseIndex={0} />
     <net name="OLED_SCL" routingPhaseIndex={0} />
@@ -694,11 +693,22 @@ export default () => (
         beside the Zero's 5V pad, at its top-left corner */}
     <SmaDiode name="D_5V" mpn="SS14" lcsc="C2480" kNet="net.V5" aNet="net.V5RAW" x={-9.5} y={37.5} rot={90} />
 
-    {/* The fan's PWM and the battery reading leave the Zero's west side side by
-        side, and the router packed them too close: both drawn, on v2.1's routes
-        (FAN_PWM down the board on the bottom, BATT_SENSE down to C_DIV) */}
-    <Drawn name="fan_pwm" from=".U1 > .GP15" to=".J2_FAN > .P4" at={[4.5, 34.75]} w={0.3}
-      path={[[-1.9, 23.63], [-1.9, 19.9, "via"], [-1.8, 7.3], [4.5, 2.2], [4.5, -16.1], [9.9, -21.5, "via"],
+    {/* TI DBV top view, pin 1 upper right. Only Y sees the fan pull-up. */}
+    <chip name="U_PWM" manufacturerPartNumber="SN74LVC1G07DBVR" supplierPartNumbers={{jlcpcb: ["C7829"]}}
+      pcbX={-3} pcbY={16} pcbStyle={NOREF}
+      pinLabels={{pin1:"NC", pin2:"A", pin3:"GND", pin4:"Y", pin5:"VCC"}}
+      footprint={<footprint>
+        {[0.95,0,-0.95,-0.95,0.95].map((x,i) => (
+          <smtpad key={i} portHints={[`pin${i+1}`]} pcbX={x} pcbY={i<3 ? 1.1 : -1.1} shape="rect" width={0.6} height={1.1} />
+        ))}
+        <silkscreencircle pcbX={1.85} pcbY={1.85} radius={0.25} strokeWidth={SILK} />
+        <Court w={3.5} h={3.8} />
+      </footprint>}
+      connections={{A:"net.PWM_LOGIC", GND:"net.GND", Y:"net.FAN_PWM", VCC:"net.V3"}} />
+    <R name="R_PWM" value="10k" n1="net.V3" n2="net.PWM_LOGIC" x={-5.5} y={19} />
+    <C name="C_PWM" value="100nF" n1="net.V3" n2="net.GND" x={-1.5} y={12.5} />
+    <Drawn name="fan_pwm" from=".U_PWM > .Y" to=".J2_FAN > .P4" at={[-3,16]} w={0.3}
+      path={[[-5.3,14.9,"via"], [-3.4,12.9], [-1.8, 7.3], [4.5, 2.2], [4.5, -16.1], [9.9, -21.5, "via"],
              [14.05, -21.5], [17.0, -24.45, "via"], [17.0, -28.6]]} />
     <Drawn name="batt_sense" from=".U1 > .GP26" to=".C_DIV > .pin1" at={[4.5, 34.75]} w={0.3}
       path={[[-4.62, 29.67], [-2.3, 27.35, "via"], [-2.15, 21.25], [2.93, 16.01], [2.93, 13.9], [3.6, 13.25, "via"], [3.6, 12.32]]} />
@@ -770,7 +780,7 @@ export default () => (
     <copperpour layer="bottom" connectsTo="net.GND" clearance={0.32} boardEdgeMargin={0.5} useThermalReliefs />
 
     {/* Silkscreen: what each connector is, which way round, test points */}
-    <Label text="CARRIER+PSU V2.3" x={11.3} y={-17.2} />
+    <Label text="FAN PSU V2.4" x={12.5} y={-18.3} />
     <Label text="FAN" x={20.5} y={-20.5} />
     <Label text="DIAL" x={15.4} y={21.5} rot={90} />
     <Label text="BENCH" x={13} y={-38.3} />

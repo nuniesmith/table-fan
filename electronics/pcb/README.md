@@ -1,4 +1,4 @@
-# Table Fan — Carrier + PSU PCB v2.3
+# Table Fan — Carrier + PSU PCB v2.4
 
 Custom 2-layer board (1.6 mm FR4, 1 oz) that replaces the perfboard carrier
 **and** both MP1584 mini buck modules. The BMS and the 4S USB-C charger stay
@@ -6,7 +6,7 @@ as modules. The outline is 40.5 × 93 mm, with a 15 × 20 mm notch out of its
 +X front side round the dial pot. It lies on the bottom plate beside the
 battery sled, on **8 M2 bosses**.
 
-**Order v2.3, not v2.** v2's Gerbers (PR #18) were the mirror image of the
+**Review v2.4 before ordering.** v2's Gerbers (PR #18) were the mirror image of the
 board the 3D model fits: made from them, the notch lands on the sled's side
 and the holes miss the bosses. v2.1 is the same board the right way round
 (see "Changes in v2.1"); v2.2 adds reverse-polarity protection and I2C
@@ -99,7 +99,7 @@ If the board moved, regenerate the plate's bosses and recheck the 3D fit:
 
 ```
 python3 tools/check_pcb.py --write-scad  # rewrites models/carrier_pcb.scad
-python3 tools/check_geometry.py
+python3 tools/check_geometry.py --electronics pcb
 ```
 
 After any change to the parts, redraw the assembly map:
@@ -169,10 +169,11 @@ After any change to the parts, redraw the assembly map:
 | 2 | 10 µF 50 V X7R 1210, soft termination (Murata GRJ32ER71H106KE11L) | C710759 | CIN1_A, CIN1_B |
 | 2 | 22 µF 25 V X5R 1210 (Samsung CL32A226KAJNNNE) | C52306 | COUT1_A, COUT1_B |
 | 1 | 47 µF 35 V electrolytic 6.3 × 5.8 (Nichicon UWT1V470MCL1GS) | C87068 | C_BULK |
-| 7 | 100 nF 0805 | C28233 | CIN2_x, CBST_x, COUT2_x, C_DIV |
+| 1 | SN74LVC1G07DBVR, SOT-23-5 | C7829 | U_PWM |
+| 8 | 100 nF 0805 | C28233 | CIN2_x, CBST_x, COUT2_x, C_DIV, C_PWM |
 | 2 | 220 pF 0805 | C107145 | CCOMP_x |
 | 1 | 1 nF 0805 | C46653 | C_TACH |
-| 5 | 10k 0805 | C17414 | RFB2_x, R_TACH, R_STAT, R_GATE |
+| 6 | 10k 0805 | C17414 | RFB2_x, R_TACH, R_STAT, R_GATE, R_PWM |
 | 2 | 4.7k 0805 (UNI-ROYAL 0805W8F4701T5E) | C17673 | R_SCL, R_SDA |
 | 1 | 140k 0805 | C17460 | RFB1_A |
 | 1 | 52.3k 0805 1 % (YAGEO RC0805FR-0752K3L) | C273887 | RFB1_B |
@@ -210,7 +211,7 @@ and the test point names.
 - Diodes: the cathode is the end with the silkscreen bar (the band on the
   part). The electrolytic's + (its unmarked side; the stripe on the can
   marks −) goes to the + by the chamfer.
-- D_CLAMP: fit it only if the charger's STAT pin measures above 3.3 V.
+- Leave D_CLAMP unpopulated. It cannot guarantee safe GPIO levels or prevent back-powering an unpowered Zero. Isolate incompatible STAT signals or omit J6.
 - The Zero: solder only its castellated edges. Under it the board is all
   solder mask (its vias are tented), so the pads on its underside can't
   short to anything; don't tin them.
@@ -250,8 +251,14 @@ and the test point names.
 - J3, J4 and J6 face the sled across a narrow gap: unplug them by the
   housing with pliers, or with the sled out.
 - J6 pin 2 is the board's GND, which is the BMS's P−. On a BMS with a
-  separate C− pad, leave it open and wire STAT alone (see
+  separate C− pad, leave J6 disconnected unless using an isolated interface (see
   [ELECTRONICS_BOM_AND_WIRING.md](../ELECTRONICS_BOM_AND_WIRING.md), "BMS").
+
+## Changes in v2.4
+
+U_PWM is a [TI SN74LVC1G07DBVR](https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf), not the smaller DCK package. Top side with USB up: dot at upper right, pin 1 NC, 2 A (GP15), 3 GND, 4 Y (J2.4), 5 VCC (3V3). Check the assembler's rotation visually. C_PWM bypasses VCC. R_PWM biases A high when GP15 floats, releasing the output. The fan may start at full speed during reset. Keep the guard on. No duty inversion or external adapter is needed.
+
+Before fitting U_PWM, check for isolation between pins 2 and 4 and continuity to the correct endpoints. After assembly, verify 25 kHz at J2.4 with the fan connected or a temporary 10 kΩ pull-up to 3V3. Check low, mid and full duty, startup, restart and power-off. Do not add a permanent output pull-up: the fan supplies it. Hold the order until the prototype passes the [build checklist](../../docs/START_TO_FINISH.md). Inspect the vendor's top view for V2.4 and compare it to the assembly map.
 
 ## Changes in v2.3
 
@@ -369,5 +376,5 @@ v1 (PR #17) had these; v2 fixes all of them:
 - The board is laid out for hand soldering. The paste layer is tscircuit's
   default (each pad's paste 70 % of it each way; the exposed pads' in two
   windows clear of their holes): check it before ordering a stencil.
-- tscircuit warns "4 chip overlaps in final layout": that's its
+- tscircuit warns about chip overlaps in the final layout: that's its
   auto-generated schematic, not the PCB.

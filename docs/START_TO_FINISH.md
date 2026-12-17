@@ -11,7 +11,7 @@ Use this file as the build log. Tick boxes only for things you physically checke
 | 4 | 03 head, 04 grille, 05 handle + lid | Fan spins clear and handle locks |
 | 5 | Prototype 06 plate + sled, 07 base + shelf, 08 OLED pod | Unpowered dry fit and rail tests pass |
 | 6 | No new prints | Closed prototype runs, charges and reopens safely |
-| 7–8 | Decide on PWM interface, then order v2.3 or revise it | Actual fab preview and parts list checked |
+| 7–8 | Verify buffered PWM, then review v2.4 for ordering | Actual fab preview and parts list checked |
 | 9–10 | After PCB bench test, print PCB plate and base only | Repeat acceptance tests before service |
 
 ## 1. Lay out the parts and tools
@@ -127,11 +127,11 @@ Use the same log again for the final unit. Record readings, not just ticks. Run 
 
 **Wait to order** if any row fails, dimensions changed, connector orientation is uncertain or you're still changing the circuit. Record firmware revision ___, lowest reliable duty ___, calibration ___, measured fan PWM pull-up ___ and outstanding changes ___. Keep the prototype running as a reference.
 
-**PCB-specific decision:** v2.3 routes GP15 straight to J2 pin 4. It does **not** contain the prototype's open-drain buffer. Do not connect a fan pull-up above 3.3 V to the Zero. Choose a verified external non-inverting buffer adapter with 3V3 and GND, and prove its fit in the smaller case, or revise the board to include it and regenerate the manufacturing files. An adapter must interrupt the direct PWM connection. If you change the board, do not order the old ZIP. Check the fan data sheet and verify the actual electrical interface before ordering.
+**PCB-specific decision:** reject v2.3 and earlier files. Check that the preview shows V2.4 and the assembly list includes U_PWM (SN74LVC1G07DBVR), C_PWM (100 nF) and R_PWM (10 kΩ). Verify that the fan's own pull-up is within the buffer's 5.5 V limit and that the prototype responds correctly without inverting duty. Check the compact layout with real fuses and wiring before paying.
 
 ## 8. Prepare and order the custom board
 
-Use [carrier + PSU v2.3](../electronics/pcb/README.md) and its [manufacturing folder](../electronics/pcb/gerber/). **Never order v2: it was mirrored.** Buy a small first batch, not a production run. A bare PCB has no components. For assembly service review the [BOM](../electronics/pcb/gerber/bom.csv), [placement file](../electronics/pcb/gerber/pick_and_place.csv) and [assembly drawing](../electronics/pcb/assembly.png) separately. Confirm exclusions, stock, rotation, polarity and hand-fit parts. Plan for a castellated Zero without headers, ideally a second one.
+Use [carrier + PSU v2.4](../electronics/pcb/README.md) and its [manufacturing folder](../electronics/pcb/gerber/). Buy a small first batch, not a production run. A bare PCB has no components. For assembly service review the [BOM](../electronics/pcb/gerber/bom.csv), [placement file](../electronics/pcb/gerber/pick_and_place.csv) and [assembly drawing](../electronics/pcb/assembly.png) separately. Confirm exclusions, stock, rotation, polarity and hand-fit parts. Plan for a castellated Zero without headers, ideally a second one.
 
 From a clean checkout of the reviewed revision, install Node/npm, Python 3 with Shapely 2, OpenSCAD and unzip. Build the circuit JSON, check the committed Gerbers and verify the **PCB** enclosure. Stop on any failure.
 
@@ -142,7 +142,7 @@ python3 tools/check_pcb.py
 python3 tools/check_geometry.py --electronics pcb
 ```
 
-For unchanged v2.3, make a bare-board ZIP from the checked files only. Run from the repository root. The script overwrites the named ZIP, so keep older revisions separately.
+For unchanged v2.4, make a bare-board ZIP from the checked files only. Run from the repository root. The script overwrites the named ZIP, so keep older revisions separately.
 
 ```sh
 python3 - <<'PY'
@@ -151,7 +151,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 p = Path('electronics/pcb/gerber')
 files = sorted([*p.glob('*.gbr'), *p.glob('*.drl')])
 assert len(files) == 11 and all(f.stat().st_size for f in files)
-with ZipFile('table-fan-v2.3-fab.zip', 'w', ZIP_DEFLATED) as z:
+with ZipFile('table-fan-v2.4-fab.zip', 'w', ZIP_DEFLATED) as z:
     for f in files:
         z.write(f, f.name)
 PY
@@ -172,7 +172,7 @@ If the circuit changed, follow the [PCB regeneration instructions](../electronic
 | PCB connector | Final wiring, in pin order unless marked |
 |---|---|
 | J1 | Switched fused positive to +, protected load return to −. Use ferrules, no tinned strands under screws. |
-| J2 | GND, fan supply, tach, PWM via the interface chosen in stage 7 |
+| J2 | GND, fan supply, tach, buffered PWM. Plug the fan directly into v2.4. |
 | J3 | 3V3, GP27 wiper, GND |
 | J4 | GND, 3V3, GP1 SCL, GP0 SDA |
 | J5 | GP11, GND |

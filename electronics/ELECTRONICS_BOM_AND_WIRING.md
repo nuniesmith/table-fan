@@ -38,9 +38,9 @@ assembly and ordering are in `electronics/pcb/README.md`.
 | USB-C charge port | 1 | USB-C power socket that brings out **CC1/CC2** (6-pin or more), with **5.1k from each CC pin to GND** (some breakouts have them fitted), wired to charger module input | +X side wall (left, dial side) – moved from -X for truck access. A two-wire socket gets no power from a C-to-C charger |
 | Voltage divider (battery sense) | 2 | 100k + 22k (0805) + 100 nF – on the board | **On the board's switched VIN** (J1 +, after the dial switch). Scales 16.8 V max → 3.03 V for the Zero's ADC; calibrate once with `BATT_CAL` |
 | Pull-up resistor (tach) | 1 | 10k to 3.3 V + 1 nF to GND – on the board | Noctua tach is open-collector; the 1 nF keeps PWM crosstalk out of the count |
-| Fuse | 1 | 2 A fuse in an inline holder, or a 1.5 A PTC | At BMS P+, before the dial switch. The 40 A BMS alone would let a pinched wire burn |
+| Fuses | 2 | FL: 2 A inline load fuse. FC: separate charge fuse sized to the verified charger and harness | Fit both near the protected source. Check DC voltage and interrupt ratings. |
 | Schottky (Zero 5 V feed) | 1 | **SS14**, on the board, always fitted | Between the 5 V buck and the Zero's 5V pin, so USB can't back-feed the buck (see "Protection and sensing") |
-| Status-pin protection | 1 + 0–1 | 10k in series, on the board; a footprint for a 1N4148WS clamp to 3V3 beside it | Fit the clamp only if the charger's status pin measures above 3.3 V |
+| Status-pin protection | 1 | 10k in series, D_CLAMP unpopulated | Isolate incompatible signals or omit status |
 | M2 screws + heat-set inserts | 4+4 | M2×6 countersunk | The front faceplate |
 | M2 screws | 8 | M2×6 self-tapping | The carrier + PSU board to the bottom-plate bosses |
 | M3 screws + heat-set inserts | 10+10 | 4× M3×14 + 4× M3×8 countersunk, 2× M3×8 pan head | Head to base, front and rear; bottom plate |
@@ -64,10 +64,10 @@ solders down via its castellated edges or friction-fits in a printed slot.
 | 5V | The board's 5 V buck, through the SS14 | MCU power in (from the 4S pack via the 5 V buck) |
 | GND | Common ground (the board's pours) | Ground star at J1 −, where BMS P− lands |
 | 3V3 (out) | Dial pot top, 10k tach pull-up | Onboard regulator output, logic only |
-| GP15 | Fan header Pin 4 (Blue / PWM) | ~25 kHz PWM for the Noctua |
+| GP15 | U_PWM input → open-drain output → J2 pin 4 (blue) | 25 kHz, non-inverting |
 | GP14 | Fan header Pin 3 (Green / Tach) | Input + 10k pull-up to 3V3 (on the board) |
 | GP26 (ADC0) | Battery divider tap | 100k (the board's switched VIN) / 22k (GND) + 100 nF → 3.03 V at full charge (on the board) |
-| GP13 | Charger module status pin, via J6 | Charging detection, through the board's 10k. **Measure the pin first**: above 3.3 V fit the board's clamp diode, or use an optocoupler |
+| GP13 | Optional charger status via J6 | Verify safe logic and grounding before connection |
 | GP27 (ADC1) | Dial pot wiper | Speed setting (pot ends: 3V3 / GND) |
 | GP0 | OLED SDA | I2C0 SDA direct to the SSD1306 (3.3 V logic, no shifter) |
 | GP1 | OLED SCL | I2C0 SCL direct to the SSD1306 |
@@ -97,7 +97,7 @@ The fan's own plug goes straight into J2 on the board; pin 1 is at the silkscree
 Full visual version: **`electronics/wiring_diagram.svg`**. Text summary:
 ```
 USB-C charge port (5.1k on CC1/CC2) ──► 4S charger module ──► BMS CHG+/CHG- (charge in, dial-OFF safe)
-                          │                (common-port BMS: P+/P-, on the pack side of the fuse)
+                          │                (common-port BMS: P+ via FC, P−; independent of FL)
                           └─ status + GND (measured first) ──► board J6
 
 4×18650 (sled, series straps) ──► BMS B-/B1/B2/B3/B+ (balance taps)
@@ -117,7 +117,7 @@ Fan's own plug ──► J2    Dial pot ──► J3    OLED ──► J4    Scr
 │           (switched: 0 V on GP26 while the Zero is off)
 │ J7 + (bench 12 V) ──► SS34 ──► J2 pin 2 (diode-OR with the 12 V buck)
 │ J1 - ──► GND pours ──► Zero GND, J2 pin 1, buck grounds, pot end, divider bottom
-│ Zero GP15 ──► J2 pin 4 (PWM, ~25 kHz)
+│ Zero GP15 ──► U_PWM ──► J2 pin 4 (PWM, ~25 kHz)
 │ Zero GP14 ──► J2 pin 3 (tach) + 10k pull-up to 3V3 + 1 nF
 │ J6 status ──► 10k (+ clamp to 3V3, only if fitted) ──► Zero GP13
 │ J3: pot ends to 3V3/GND (pins 1, 3), wiper (pin 2) ──► Zero GP27
@@ -144,11 +144,11 @@ the correct step-down parts. (MT3608 is for USB 5 V → 12 V bench power only.)
 Added after the 2026-10-18 review. None of it changes the architecture; each
 item stops a part from being damaged or the pack from being drained.
 
-**Fuse.** A 2 A fuse (or a 1.5 A PTC) right at BMS P+, before the dial switch.
+**Fuses.** Fit a 2 A load fuse FL right at BMS P+, before the dial switch.
 The load is under 0.5 A; without the fuse, a pinched 18 AWG wire in a vibrating
 cab carries current until the 40 A BMS trips, far beyond what the wire, the
-dial switch or an MP1584 survives. Land the charger's + on the pack side of the
-fuse, so charge current never runs through it.
+dial switch or an MP1584 survives. Run the charger positive through its own
+fuse FC to the protected charge terminal, independent of FL and the switch.
 
 **Battery sense (GP26).** The divider, on the board, hangs on the **switched**
 VIN, after the dial switch. On
@@ -169,8 +169,7 @@ Before plugging the status lead into J6:
    pin to GND while charging, again when full, **and with the USB unplugged**.
    The unplugged reading matters most: it is the normal running state, and an
    unpowered module can pull its pin low, which would read as "charging".
-2. If it ever exceeds 3.3 V, fit the clamp diode in its footprint on the board
-   (1N4148WS, cathode to 3V3), or use an optocoupler across the LED.
+2. If it exceeds 3.3 V, drives an unpowered Zero or lacks a common protected return, use an isolated interface or leave J6 empty. A diode to 3V3 can back-power that rail.
 3. Set `CHARGER_ACTIVE_LOW` in `firmware/main.py` from what you measured.
 
 **The Zero's 5V pin and USB.** The board feeds that pin from the 5 V buck
@@ -193,22 +192,17 @@ the 35E charges at 0–45 °C and the module has no temperature sensing.
 
 **BMS.** Many 40 A "balance" boards are common-port (no C− pad): the charger
 connects to P+ and P−. On one with a separate C− pad, the charger's − goes to
-C−, and J6 gets the status wire only, pin 2 left open: a GND wire from the charger
+C−. Leave J6 empty unless isolated: a GND wire from the charger
 to J6 would join C− to P− and let charge current bypass the BMS's charge cutoff.
-The status pin still sees the board's GND, through the BMS.
 Their over-discharge cutoff (about 2.5–2.7 V per cell)
 sits below the firmware's 3.3 V per cell, so the firmware cuts first. Balancing
 is tens of mA and only near 4.2 V per cell: it keeps matched cells matched but
 won't rescue a mismatched pack, so check all four cells read within 0.02 V of
 each other before building it.
 
-**Fan PWM drive (optional).** GP15 drives the Noctua's PWM pin push-pull at
-3.3 V, while the 4-wire fan spec expects an open-drain output against the fan's
-own pull-up (up to 5.25 V). It works with most fans. To stay in spec, drive a
-small N-MOSFET (2N7002: source to GND, drain to the PWM pin, gate to GP15
-with a 100k pull-down). It inverts the signal, so the firmware's duty must be
-inverted too (`65535 -` in the `pwm.duty_u16` line of `main.py`). The board
-has no footprint for it: GP15 runs straight to J2 pin 4.
+**Fan PWM drive (v2.4).** Fit U_PWM, R_PWM and C_PWM. The 3.3 V SN74LVC1G07
+isolates GP15 from the fan's pull-up (up to 5.25 V). Its output is open drain
+and non-inverting. Do not bridge input and output or invert firmware duty.
 
 **After a low-battery cutoff, click the dial off.** The fan stops, but the Zero
 keeps drawing about 15 mA, and a fan that doesn't stop at 0 % PWM keeps

@@ -117,7 +117,7 @@ def build_netlist():
     extra = {
         "GND": ["U1.GND", "C_BULK.neg", "R_DIV2.pin2", "C_DIV.pin2", "C_TACH.pin2",
                 "J1_VIN.P2", "J2_FAN.P1", "J3_DIAL.P3", "J4_OLED.P1", "J5_BTN.P2",
-                "J6_CHG.P2", "J7_BENCH.P2", "TP_GND.TP", "R_GATE.pin2"],
+                "J6_CHG.P2", "J7_BENCH.P2", "TP_GND.TP", "R_GATE.pin2", "U_PWM.GND", "C_PWM.pin2"],
         "VPACK": ["J1_VIN.P1", "Q_RP.D"],
         "VIN": ["Q_RP.S", "D_GZ.K", "C_BULK.pos", "R_DIV1.pin1", "TP_VIN.TP"],
         "Q_GATE": ["Q_RP.G", "D_GZ.A", "R_GATE.pin1"],
@@ -127,10 +127,11 @@ def build_netlist():
         "FAN12": ["D_OR.K", "D_BENCH.K", "J2_FAN.P2", "TP_12V.TP"],
         "BENCH12": ["D_BENCH.A", "J7_BENCH.P1"],
         "V3": ["U1.3V3", "R_TACH.pin1", "D_CLAMP.K", "J3_DIAL.P1", "J4_OLED.P2", "TP_3V3.TP",
-               "R_SCL.pin1", "R_SDA.pin1"],
+               "R_SCL.pin1", "R_SDA.pin1", "U_PWM.VCC", "C_PWM.pin1", "R_PWM.pin1"],
         "BATT_SENSE": ["U1.GP26", "R_DIV1.pin2", "R_DIV2.pin1", "C_DIV.pin1"],
         "FAN_TACH": ["U1.GP14", "R_TACH.pin2", "C_TACH.pin1", "J2_FAN.P3"],
-        "FAN_PWM": ["U1.GP15", "J2_FAN.P4"],
+        "PWM_LOGIC": ["U1.GP15", "R_PWM.pin2", "U_PWM.A"],
+        "FAN_PWM": ["U_PWM.Y", "J2_FAN.P4"],
         "DIAL_WIPER": ["U1.GP27", "J3_DIAL.P2"],
         "OLED_SCL": ["U1.GP1", "J4_OLED.P3", "R_SCL.pin2"],
         "OLED_SDA": ["U1.GP0", "J4_OLED.P4", "R_SDA.pin2"],
@@ -147,7 +148,7 @@ def build_netlist():
 
 NETLIST = build_netlist()
 NO_CONNECT = [f"U1.{p}" for p in ("GP29", "GP28", "GP2", "GP3", "GP4", "GP5", "GP6", "GP7",
-                                  "GP12", "GP10", "GP9", "GP8")]
+                                  "GP12", "GP10", "GP9", "GP8")] + ["U_PWM.NC"]
 
 # ---------------------------------------------------------------- the base
 # Board coordinates -> base coordinates (models/fan_housing.scad: X across,
@@ -248,6 +249,7 @@ HEADROOM = [
 PART_HEIGHT = [
     (r"^U1$", 4.5),             # RP2040-Zero: 1.0 PCB + USB-C receptacle
     (r"^U_[AB]$", 1.75),        # SOIC-8
+    (r"^U_PWM$", 1.45),         # TI DBV
     (r"^L_", 4.5),              # SWPA6045
     (r"^C_BULK$", 6.0),         # 6.3 x 5.8 electrolytic
     (r"^(CIN1|COUT1)_", 2.7),   # 1210
@@ -1093,6 +1095,17 @@ def clean_for_export(src, dst, width=POUR_MIN_WIDTH):
       - paste drawn turned by a multiple of 90 deg rewritten as a plain
         rectangle (the exporter drops a rotated rectangle's turn)."""
     cj = json.loads(Path(src).read_text())
+    # The router puts the RFREQ_A return via tangent to its own mask opening.
+    # Keep the drill, annulus and both trace endpoints together when tenting it.
+    for trace in cj:
+        if trace["type"] != "pcb_trace":
+            continue
+        route = trace["route"]
+        if math.dist((route[0]["x"], route[0]["y"]), (7.4, -12.2675)) > 0.001:
+            continue
+        for point in route + [v for v in cj if v["type"] == "pcb_via" and v.get("pcb_trace_id") == trace["pcb_trace_id"]]:
+            if math.dist((point["x"], point["y"]), (7.722, -11.405)) < 0.001:
+                point["y"] = -11.22
     # each copper feature with its net (tscircuit's connectivity key)
     key = {}
     for e in cj:
@@ -1351,7 +1364,7 @@ def assembly(b, path):
         ax.text((gx0 + gx1) / 2, (gy0 + gy1) / 2, text, fontsize=size, ha="center", va="center",
                 rotation=90 if tall else 0, color="#002a7a", fontweight="bold", linespacing=0.95,
                 bbox=dict(fc="white", ec="none", alpha=0.75, pad=0.3))
-    ax.text(x0 + 0.5, y0 - 0.6, "Carrier + PSU v2.3: top side, parts by reference. Gold: pads. Black: the "
+    ax.text(x0 + 0.5, y0 - 0.6, "Carrier + PSU v2.4: top side, parts by reference. Gold: pads. Black: the "
             "silkscreen (cathode bars, pin-1 triangles, +).", fontsize=9, va="top")
     ax.set_xlim(x0 - 1, x1 + 1)
     ax.set_ylim(y0 - 1, y1 + 1)

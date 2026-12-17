@@ -15,7 +15,7 @@
   - Every part renders manifold, and `tools/check_geometry.py` checks the fits. The test prints are the first parts printed.
   - Review 2 (2026-10-19) readied it for printing: the fan cable has a path, the charger is vented, the button and pot mounts are stronger, the fit allows for ASA's shrink, and there are test prints. **Start with [docs/PRINTING.md](docs/PRINTING.md)**: what to print first, settings, and what to order now. Then [docs/BUILD.md](docs/BUILD.md) takes it from printed parts to a running fan.
 - **Electronics**: Fully documented BOM, pinout, wiring diagram (SVG schematic). Parts ordered Oct 17, 2026.
-  - Optional upgrade: [carrier + PSU board v2.3](electronics/pcb/README.md) replaces the perfboard and both MP1584 modules. Don't order v2's mirrored Gerbers.
+  - Optional upgrade: [carrier + PSU board v2.4](electronics/pcb/README.md) replaces the perfboard and both MP1584 modules. Earlier Gerbers lack the PWM buffer.
 - **Firmware**: MicroPython in `firmware/`.
 - **Next**: measure the modules and socket stack, check the fit tests and bench-test the prototype before ordering a PCB.
 

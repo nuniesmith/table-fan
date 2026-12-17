@@ -138,12 +138,12 @@
   <text x="400" y="642" text-anchor="middle" font-size="11" font-weight="bold">RP2040-Zero (USB-C out the back)</text>
   <text x="210" y="660" font-size="10" fill="#c0392b">5V   &#8592; 5 V buck via SS14</text>
   <text x="210" y="674" font-size="10" fill="#8e44ad">GP26 &#8592; divider: 16.8V &#8594; 3.03V</text>
-  <text x="210" y="688" font-size="10" fill="#2980b9">GP15 &#8594; J2 pin 4, fan PWM (25kHz)</text>
+  <text x="210" y="688" font-size="10" fill="#2980b9">GP15 &#8594; U_PWM &#8594; J2.4 (25 kHz)</text>
   <text x="210" y="702" font-size="10" fill="#27ae60">GP14 &#8592; J2 pin 3, tach (+10k&#8593;3V3, 1nF)</text>
   <text x="210" y="716" font-size="10" fill="#8e44ad">GP27 &#8592; J3 pin 2, dial wiper</text>
   <text x="210" y="730" font-size="10" fill="#8e44ad">GP0/GP1 &#8594; J4 pins 4/3, SDA/SCL</text>
   <text x="210" y="744" font-size="10" fill="#8e44ad">GP11 &#8592; J5 pin 1, button (pull-up)</text>
-  <text x="210" y="758" font-size="10" fill="#8e44ad">GP13 &#8592; J6 pin 1 via 10k (+ clamp)</text>
+  <text x="210" y="758" font-size="10" fill="#8e44ad">GP13 &#8592; optional J6 pin 1 via 10k</text>
   <text x="210" y="772" font-size="10" fill="#c0392b">3V3  &#8594; J3 pin 1, J4 pin 2</text>
 
   <!-- ============ CONNECTORS AND WHAT PLUGS IN ============ -->
@@ -195,10 +195,10 @@
   <text x="875" y="782" text-anchor="middle" font-size="9" fill="#c0392b">measure it first</text>
 
   <text x="30" y="824" font-size="10" fill="#777">Notes:</text>
-  <text x="30" y="840" font-size="10" fill="#777">- 2A fuse (or 1.5A PTC) at BMS P+, before the dial switch; the charger lands on the pack side of it. Dial switch breaks pack+ (hard off).</text>
+  <text x="30" y="840" font-size="10" fill="#777">- Fit FL (2 A) before the dial switch and a separate FC on charger positive. Both go near the protected source.</text>
   <text x="30" y="856" font-size="10" fill="#777">- Charging works with the dial OFF. Common-port BMS (no CHG- pad): CHG+ &#8594; P+, CHG- &#8594; P-. The USB-C socket needs 5.1k CC pull-downs.</text>
   <text x="30" y="872" font-size="10" fill="#777">- Outputs set by resistors (12.0 V, 4.98 V): nothing to adjust. 12V diode-ORed (SS34): pack buck, or the MT3608 into J7 for bench power.</text>
   <text x="30" y="888" font-size="10" fill="#777">- Divider 100k/22k on the SWITCHED supply (+100nF at GP26), so the off Zero isn't back-powered. Star ground at J1 &#8722;. Fan sees ~11.7V.</text>
-  <text x="30" y="904" font-size="10" fill="#777">- SS14 always fitted: USB can't back-feed the 5V buck. STAT: the 10k is on the board; fit the clamp diode only if STAT exceeds 3.3V.</text>
+  <text x="30" y="904" font-size="10" fill="#777">- Fit SS14. Leave J6 empty unless STAT is safe with logic off and on. Isolate separate charge returns. Leave D_CLAMP unpopulated.</text>
   <text x="30" y="920" font-size="10" fill="#777">- Leads plug into JST XH headers J3-J7 (pin 1 at the silkscreen triangle). Cells: tabbed or spot-welded nickel strip, never soldered.</text>
 </svg>

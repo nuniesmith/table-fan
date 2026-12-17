@@ -55,7 +55,8 @@ and `ssd1306.py` to the Zero via Thonny (it runs on boot).
 ## Bench test (today, with headered Zero + spare PWM fan)
 
 1. Flash MicroPython to the Zero, copy the three `.py` files via Thonny.
-2. Fan: GND→GND, 12V→bench 12V, PWM(blue)→GP15, tach(green)→GP14.
+2. Fan: GND→GND, 12V→bench 12V, GP15→SN74LVC1G07 A, Y→PWM (blue), tach (green)→GP14.
+   Use the [prototype buffer circuit](../prototype/electronics/HARNESS.md) or v2.4's onboard buffer. Never wire the fan pull-up directly to GP15.
    Add a 10k resistor from GP14 to 3V3 (or rely on the internal pull-up —
    the firmware enables it).
 3. Pot (any 10k): ends → 3V3/GND, wiper → GP27.
@@ -73,9 +74,8 @@ and `ssd1306.py` to the Zero via Thonny (it runs on boot).
    pack, and set `BATT_CAL` = multimeter / screen.
 8. Charger status: before wiring GP13, measure the module's status pin to
    ground while charging, when full, **and with the USB unplugged**. If it
-   ever exceeds 3.3 V, wire it through 10k plus a clamp diode to 3V3, or an
-   optocoupler. (On the carrier + PSU board the 10k is fitted; the clamp is
-   D_CLAMP, see `electronics/pcb/README.md`.) Set `CHARGER_ACTIVE_LOW` from
+   exceeds 3.3 V, drives an unpowered Zero or has a separate charge return,
+   use an isolated interface or leave it disconnected. Set `CHARGER_ACTIVE_LOW` from
    what you measured, then check that the screen does not show CHARGING
    with the USB unplugged: an unpowered module can pull its pin low.
 

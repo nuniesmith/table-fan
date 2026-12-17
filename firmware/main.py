@@ -2,7 +2,7 @@
 #
 # Copy main.py, fanlogic.py and ssd1306.py to the Zero (via Thonny). It runs
 # on boot. Bench-testable today: headered Zero + spare 4-pin PWM fan.
-#   - Fan PWM (blue) -> GP15, fan tach (green) -> GP14 (+10k pull-up to 3V3)
+#   - GP15 -> SN74LVC1G07 -> fan PWM (blue), tach (green) -> GP14 (+10k to 3V3)
 #   - Dial wiper -> GP27 (ADC1), dial ends -> 3V3 / GND
 #   - Battery divider (100k/22k, on the SWITCHED bus) -> GP26 (ADC0)
 #   - OLED SDA/SCL -> GP0/GP1, charger status -> GP13, button -> GP11

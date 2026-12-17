@@ -74,8 +74,8 @@ Cut every wire below to length, label both ends, and heat-shrink every soldered 
 | Switched supply out | dial switch → J1 + | 18 red | 170 mm (J1's wire entry faces away from the dial: lead it round the terminal). At the switch, bend both switch leads toward the roof or the front wall, not straight back: J1 stands right behind the pot |
 | Ground | BMS P− → J1 − | 18 black | 140 mm |
 | Charge in | charge socket → charger in (2 wires) | 18 red + black | 210 mm |
-| Charge out | charger out → BMS (P+/P− if common-port) (2) | 18 red + black | 80 mm |
-| Charger status | charger STAT + GND → J6 (XH-2) | 26 | 90 mm |
+| Charge out | charger out → protected BMS terminals, separate FC fuse on positive | 18 red + black | 80 mm plus holder and routing allowance; dry-fit first |
+| Charger status (optional) | Leave J6 empty until verified. Only use compatible common-ground 3.3 V logic or an isolated output. Never bridge C− to P−. | 26 | 90 mm |
 | Dial | pot lugs → J3 (XH-3): seen from the knob end with the lugs down, the right lug to pin 1 (3V3), the middle (wiper) to 2, the left to 3 (GND), so clockwise is faster. If the fan runs fastest just above off, swap the outer two | 26 | 210 mm |
 | Button | button → J5 (XH-2) | 26 | 150 mm |
 | OLED | module GND, VCC, SCL, SDA → J4 (XH-4) pins 1–4 | 26 | 210 mm |

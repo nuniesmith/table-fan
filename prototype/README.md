@@ -10,8 +10,8 @@ The purple Zero sits on the rear perfboard. The cyan boards are the 5 V buck at 
 
 - Cut 30 × 30 × 1.6 mm perfboard. Mark four M2 clearance holes 2 mm from each edge (26 × 26 mm centres). Check against the actual pad grid and keep copper clear of screw heads. Centre the Zero left to right, USB end flush with the rear edge. Dry-fit sockets and a cable before soldering. Trim insulated underside connections to clear the 5 mm standoffs.
 - Measure the seated gap from perfboard top to Zero underside. The model assumes 10.5 mm, with USB centred 19.7 mm above the plate versus 9.2 mm for the later PCB. Adjust `header_gap` in [fan_housing.scad](../models/fan_housing.scad) before slicing the base. The shared opening accommodates both heights; support the cable separately when using the upper position.
-- Check both MP1584 modules (17 × 22 × 5 mm), charger (25 × 35 × 8 mm) and BMS (46 × 60 × 8 mm). The model adds 0.5 mm insulating tape to each. The lid has 9.2 mm total headroom, leaving only 0.7 mm over the BMS. Include solder and route leads sideways. Don't force the case shut.
-- Check `python3 tools/check_geometry.py` then slice per [PRINTING.md](../docs/PRINTING.md). Re-slice 06 and 07. For the future PCB add `--electronics pcb` to both commands. Only the bottom plate changes between these two new layouts; move the charger to the lid when removing the standalone bucks.
+- Check both MP1584 modules (17 × 22 × 5 mm), charger (25 × 35 × 8 mm) and BMS (46 × 60 × 8 mm). The 51 mm prototype cavity leaves 20.7 mm above the taped BMS before the shelf and wiring. Include solder and insulation. Don't force the case shut.
+- Check `python3 tools/check_geometry.py` then slice per [PRINTING.md](../docs/PRINTING.md). Re-slice 06 and 07. For the future PCB add `--electronics pcb` to both commands. Replace both the plate and base, remove the shelf and move the charger to the lid. The 31 mm PCB cavity leaves only 0.7 mm above the taped BMS.
 
 ## Wire the prototype
 

@@ -1,5 +1,7 @@
 # Table Fan – 120 mm Noctua Portable / Hanging Fan
 
+**Start here: [Bench test → working prototype → PCB order → final build](docs/START_TO_FINISH.md)**. Follow the checkpoints before printing or ordering.
+
 3D-printable enclosure + electronics for a rechargeable desk/truck fan based on the Noctua NF-F12 industrialPPC-3000 PWM.
 
 **Default: [perfboard prototype](prototype/README.md)** with a socketed Zero and two standalone MP1584s. Check the header height before slicing plates 06 and 07. For the custom board, pass `--electronics pcb` to both `tools/check_geometry.py` and `tools/slice.py`.

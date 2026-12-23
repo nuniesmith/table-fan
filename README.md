@@ -27,7 +27,7 @@
 |---|---|
 | ![Prototype layout](docs/images/prototype.png) | ![PCB cutaway](docs/images/cutaway.png) |
 
-The prototype has two cyan regulators, a blue charger and a purple Zero. The cutaway and exterior views show the earlier PCB build; the new rear USB opening is taller.
+The prototype has two cyan regulators, a blue charger and a purple Zero. The cutaway and exterior views show the earlier PCB build: its base is now 8 mm deeper, and the new rear USB opening is taller.
 
 ## Folder Structure
 ```

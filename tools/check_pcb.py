@@ -199,9 +199,9 @@ _BASE_FLOOR_Y = -housing_value("outer_width") / 2 - housing_value("base_top_t") 
 
 
 # The dial pot (fan_housing.scad pot_keepout): body + switch + terminals from
-# X 44 to the +X wall, its axis 15.5 mm above the plate at Z 24, a 26 mm
-# keep-out round it. It comes down to 2.5 mm above the plate, so the board
-# can't pass under it, and near it parts must stay below its curve.
+# X 44 to the +X wall, its axis 15.5 mm below the roof at Z 24, a 26 mm
+# keep-out round it. Near it parts must stay below its curve, and where it
+# comes below the board's top the board can't pass under it.
 POT_X0 = housing_value("outer_width") / 2 - housing_value("base_wall") - housing_value("pot_boss_t") \
     - housing_value("pot_body_depth")
 POT_Z = housing_value("pot_z")
@@ -220,9 +220,9 @@ def _base_floor():
     free = box(17.5, 3.0, 67.0, 97.0)                    # sled's +X side (X 17), inner walls
     free = free.difference(box(59.0, 0, 70, 11.0))       # +X corner bosses, full height
     free = free.difference(box(59.0, 89.0, 70, 100))
-    # the pot, where it comes below the board's top face
-    dz = math.sqrt(POT_R ** 2 - (POT_AXIS - (BOSS_H + BOARD_T)) ** 2) + 0.5
-    free = free.difference(box(POT_X0 - 0.5, POT_Z - dz, 70, POT_Z + dz))
+    if pot_bottom(0) < TOP:     # the pot, where it comes below the board's top face
+        dz = math.sqrt(POT_R ** 2 - (POT_AXIS - TOP) ** 2) + 0.5
+        free = free.difference(box(POT_X0 - 0.5, POT_Z - dz, 70, POT_Z + dz))
     return free
 
 
@@ -240,12 +240,12 @@ PLATE_FEATURES = (
 
 # (name, region in base X/Z, the most a part may stand above the board's top)
 HEADROOM = [
-    ("USB-C charge socket", box(52.5, 39, 67.5, 53), 8.5 - TOP),
-    ("button legs and wires", box(59, 62, 64, 70), 10.5 - TOP),
-    ("button pocket column", box(64, 60, 67.5, 72), 9.5 - TOP),
-    ("join boss + screw tip (50, 6)", box(46, 2, 54, 10), 31 - 8 - 2.5 - TOP),
-    ("join boss + screw tip (38, 30)", box(34, 26, 42, 34), 31 - 8 - 2.5 - TOP),
-    ("rear screw head (54, 86)", Point(54, 86).buffer(3), 31 - 2.5 - TOP),
+    ("USB-C charge socket", box(52.5, 39, 67.5, 53), ROOF - 22.5 - TOP),
+    ("button legs and wires", box(59, 62, 64, 70), ROOF - 20.5 - TOP),
+    ("button pocket column", box(64, 60, 67.5, 72), ROOF - 21.5 - TOP),
+    ("join boss + screw tip (50, 6)", box(46, 2, 54, 10), ROOF - 8 - 2.5 - TOP),
+    ("join boss + screw tip (38, 30)", box(34, 26, 42, 34), ROOF - 8 - 2.5 - TOP),
+    ("rear screw head (54, 86)", Point(54, 86).buffer(3), ROOF - 2.5 - TOP),
     ("roof", box(-70, 0, 70, 100), ROOF - TOP),
 ]
 # Height above the board's top, mated plugs and wire bends included.

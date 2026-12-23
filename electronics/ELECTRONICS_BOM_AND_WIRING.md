@@ -25,7 +25,7 @@ assembly and ordering are in `electronics/pcb/README.md`.
 | Waveshare RP2040-Zero | 1 | RP2040, USB-C, 23.5 × 18 mm | Brain: PWM speed control, battery monitoring, status LED |
 | Carrier + PSU board | 1 | Custom 2-layer PCB, 40.5 × 93 mm (`electronics/pcb/`); its README has the parts list with LCSC numbers | Holds the Zero (castellated solder), both bucks, the diode-OR, the divider, the tach pull-up, the status-pin parts and the connectors J1–J7 |
 | Noctua NF-F12 iPPC-3000 PWM | 1 | Amazon link provided | Main 120 mm fan (12 V, max 3.6 W) |
-| 4-pin PC Fan Header | 1 | Molex 47053-1000, on the board (J2) | Plug-and-play fan connection: the fan's own plug goes straight in (a 4-pin extension only if its lead is short) |
+| 4-pin PC Fan Header | 1 | Molex 47053-1000, on the board (J2) | Plug-and-play fan connection: the fan's own plug goes straight in (the lead is listed at 400 mm; its spare coils under the roof) |
 | Dial switch (speed + power) | 1 | **WH138 B10K linear with ON/OFF switch** (confirmed) – 24 mm body, 6 mm × 13.5 mm shaft, aluminum knob 21×17 mm included ×2; printed knob (`models/knob.scad`) is backup only | **The single user control.** Full CCW clicks OFF (hard power cut); CW sweeps slowest → fastest. Pot element is 0.2 W – fine, the wiper only drives the ADC (µA); the switch contacts carry ~0.5 A pack current |
 | 18650 cells | 4 (or 8) | Samsung INR18650-35E 3500 mAh flat-top, unprotected | 4S1P pack (~52 Wh). 8 cells = 4 for the pack + 4 spares (4S2P does not fit the current bay – see below) |
 | Battery sled (printed) | 1 | `models/battery_sled.scad` | Holds the 4 cells. Series straps: **tabbed cells or spot-welded nickel strip, never solder to the cell** (the heat damages its seal and vent) |

@@ -71,16 +71,20 @@ Cut every wire below to length, label both ends, and heat-shrink every soldered 
 | Pack − | cell 1 → BMS B− | 18 black | 80 mm |
 | Pack + | cell 4 → BMS B+ | 18 red | 120 mm |
 | Switched supply in | BMS P+ → **2 A fuse holder** → dial switch | 18 red | 250 mm (fuse inline) |
-| Switched supply out | dial switch → J1 + | 18 red | 170 mm (J1's wire entry faces away from the dial: lead it round the terminal). At the switch, bend both switch leads toward the roof or the front wall, not straight back: J1 stands right behind the pot |
+| Switched supply out | dial switch → J1 + | 18 red | 270 mm (J1's wire entry faces away from the dial: lead it round the terminal). At the switch, bend both switch leads toward the roof or the front wall, not straight back: J1 stands right behind the pot |
 | Ground | BMS P− → J1 − | 18 black | 140 mm |
 | Charge in | charge socket → charger in (2 wires) | 18 red + black | 210 mm |
 | Charge out | charger out → protected BMS terminals, separate FC fuse on positive | 18 red + black | 80 mm plus holder and routing allowance; dry-fit first |
 | Charger status (optional) | Leave J6 empty until verified. Only use compatible common-ground 3.3 V logic or an isolated output. Never bridge C− to P−. | 26 | 90 mm |
-| Dial | pot lugs → J3 (XH-3): seen from the knob end with the lugs down, the right lug to pin 1 (3V3), the middle (wiper) to 2, the left to 3 (GND), so clockwise is faster. If the fan runs fastest just above off, swap the outer two | 26 | 210 mm |
-| Button | button → J5 (XH-2) | 26 | 150 mm |
+| Dial | pot lugs → J3 (XH-3): seen from the knob end with the lugs down, the right lug to pin 1 (3V3), the middle (wiper) to 2, the left to 3 (GND), so clockwise is faster. If the fan runs fastest just above off, swap the outer two | 26 | 240 mm |
+| Button | button → J5 (XH-2) | 26 | 200 mm |
 | OLED | module GND, VCC, SCL, SDA → J4 (XH-4) pins 1–4 | 26 | 210 mm |
-| Fan | the fan's own cable → J2 | (fan cable) | about 170 mm needed from the fan's +X corner (about 200 mm from the −X one); if short, a 4-pin fan extension |
+| Fan | the fan's own cable → J2 | (fan cable) | about 170 mm needed from the fan's +X corner (about 200 mm from the −X one). Noctua lists the cable at 400 mm: coil the rest, see below |
 | Bench (bench only) | MT3608 out → J7 (XH-2) | 26 | as convenient |
+
+**Keep the fan cable whole.** The 39 mm base holds the spare 230 mm as one flat turn just under the roof: from the slot, once round behind the screw bosses, clear of the BMS, and back to J2. Hold it with adhesive tie mounts, off the vent slots over the 12 V buck. It covers one of the four slots over the charger. Uncoiled, it lets you lower the plate beside the base with the fan still plugged in.
+
+**Fuse holders:** the modelled spots, one along the front wall and one over the pack, take a body of at most 30 × 8 × 8 mm. Dry-fit anything bigger, such as the prototype's 32 × 11 × 12 holders. Keep every lead off the BMS.
 
 The 26 AWG signal leads plug into the board's JST XH headers: crimp XH plugs onto them (XHP housings, SXH crimps), or use pre-crimped XH leads. Check each plug's pin-1 wire against the triangle on the board. XH only takes 22–28 AWG, so the 18 AWG power leads go into J1's screw terminal instead: with a crimped ferrule (0.75–1 mm²), or failing that twisted strands; never a tinned end, which loosens under the screw. Re-tighten J1 after the first few trips.
 

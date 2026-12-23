@@ -15,6 +15,8 @@ prints PASS/FAIL for:
            NETLIST below and nothing else (no opens, no shorts). NETLIST is
            written out by hand from the design notes, not taken from the
            .tsx, so a wrong connection in the source shows up here
+  place  - pick_and_place.csv lists the BOM's parts, each centred on its
+           pads. Rotations are not checked: they depend on the assembler
   bodies - no two parts' courtyards overlap, and no part sits under an M2
            screw head
   fit    - the board maps onto the base turned, not mirrored, with its parts
@@ -39,6 +41,7 @@ models/carrier_pcb.scad, which --write-scad generates from the same build.
 
 import argparse
 import copy
+import csv
 import itertools
 import json
 import math
@@ -447,6 +450,10 @@ class Board:
                          "B_SilkScreen", "Edge_Cuts"):
                 self.layers[name] = read_gerber(gerbers / f"{name}.gbr")
             self.holes = read_drill(gerbers / "drill-L1-L2.drl") + read_drill(gerbers / "drill_npth.drl")
+            with open(gerbers / "pick_and_place.csv", newline="") as f:
+                self.placed = {q["Designator"]: (float(q["Mid X"]), float(q["Mid Y"])) for q in csv.DictReader(f)}
+            with open(gerbers / "bom.csv", newline="") as f:
+                self.bom_refs = {ref.strip() for q in csv.DictReader(f) for ref in q["Designator"].split(",")}
         cj = json.loads(circuit_json.read_text())
         by = defaultdict(list)
         for e in cj:
@@ -819,6 +826,21 @@ def check_nets(b):
     return bad
 
 
+def check_place(b):
+    """The assembler puts each part's centre where the placement file says."""
+    bad = [f"{ref} is in only one of bom.csv and pick_and_place.csv" for ref in sorted(set(b.placed) ^ b.bom_refs)]
+    pads = defaultdict(list)
+    for p in b.pads:
+        if "top" in p["layers"]:
+            pads[p["pin"].split(".")[0]].append(p["geom"])
+    for ref, at in b.placed.items():
+        if ref not in pads:
+            bad.append(f"{ref} is placed but has no top pads")
+        elif math.dist(at, pad_centre(pads[ref])) > 0.02:
+            bad.append(f"{ref} is placed {math.dist(at, pad_centre(pads[ref])):.2f} mm off its pads")
+    return bad
+
+
 def check_bodies(b):
     bad = []
     refs = sorted({p["pin"].split(".")[0] for p in b.pads})
@@ -904,6 +926,7 @@ def zero_usb_x():
 CHECKS = [
     ("fab", check_fab, "JLCPCB 2-layer rules with margin: tracks, clearance, edge, holes, rings, mask, silk"),
     ("nets", check_nets, "the copper joins exactly the pins in NETLIST (no opens, no shorts)"),
+    ("place", check_place, "the placement file puts every BOM part on its pads (not its rotation)"),
     ("bodies", check_bodies, "no two parts overlap; M2 heads clear of parts and pads"),
     ("fit", check_fit, "the board fits the base's free floor; parts clear what hangs above them"),
 ]
@@ -1059,6 +1082,8 @@ SELF_TEST = {
             ("Edge_Cuts not the build's outline", _edge_mismatch, "Edge_Cuts differs")],
     "nets": [("VIN bridged to GND", lambda b: _bridge(b, "J1_VIN.P1", "J1_VIN.P2"), "short"),
              ("FAN_PWM cut at the header", lambda b: _cut(b, "J2_FAN.P4"), "open")],
+    "place": [("U_A placed 3.77 mm off, as in v2.3", lambda b: b.placed.update(U_A=(15.55, -6.53)), "off its pads"),
+              ("a part missing from the placement file", lambda b: b.placed.pop("C_PWM"), "only one of")],
     "bodies": [("one part moved onto another", _move_courtyard, "overlap"),
                ("a part under an M2 head", _part_under_head, "M2 head")],
     "fit": [("the board 12 mm wider (into the sled)", _grow_outline, "into the base's obstacles"),
@@ -1082,6 +1107,11 @@ def solid_fill(fill, copper, foreign):
     return area(fill.intersection(body.buffer(-m, ARC_RES).buffer(m, ARC_RES), grid_size=g))
 
 
+def pad_centre(geoms):
+    x0, y0, x1, y1 = unary_union(geoms).bounds
+    return (x0 + x1) / 2, (y0 + y1) / 2
+
+
 def clean_for_export(src, dst, width=POUR_MIN_WIDTH):
     """Write the build's circuit JSON `src` to `dst` ready for the Gerber
     export:
@@ -1093,8 +1123,25 @@ def clean_for_export(src, dst, width=POUR_MIN_WIDTH):
       - slits under RULES["min_slit"] between one net's own copper filled,
         the pour's and every other net's (acid traps);
       - paste drawn turned by a multiple of 90 deg rewritten as a plain
-        rectangle (the exporter drops a rotated rectangle's turn)."""
+        rectangle (the exporter drops a rotated rectangle's turn);
+      - each part's centre put on its top pads, which is what the placement
+        file means by it (tscircuit's also counts the bucks' bottom GND pad
+        and the fan header's peg hole)."""
     cj = json.loads(Path(src).read_text())
+    boxes = defaultdict(list)
+    for e in cj:
+        if e["type"] == "pcb_smtpad" and e["layer"] == "top":
+            w, h = (e["width"], e["height"]) if e["shape"] != "circle" else (2 * e["radius"],) * 2
+            g = affinity.rotate(box(e["x"] - w / 2, e["y"] - h / 2, e["x"] + w / 2, e["y"] + h / 2),
+                                e.get("ccw_rotation") or 0, origin=(e["x"], e["y"]))
+        elif e["type"] == "pcb_plated_hole":
+            g = Point(e["x"], e["y"])
+        else:
+            continue
+        boxes[e.get("pcb_component_id")].append(g)
+    for e in cj:
+        if e["type"] == "pcb_component" and e["pcb_component_id"] in boxes:
+            e["center"] = dict(zip("xy", pad_centre(boxes[e["pcb_component_id"]])))
     # The router puts the RFREQ_A return via tangent to its own mask opening.
     # Keep the drill, annulus and both trace endpoints together when tenting it.
     for trace in cj:

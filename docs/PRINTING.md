@@ -1,6 +1,6 @@
 # Printing and prep
 
-**Prototype: use the 51 mm cavity and fuse shelf.** Verify the [harness dimensions](../prototype/electronics/HARNESS.md) before printing. The 31 mm base is for the custom PCB only. The pod
+**Prototype: use the 51 mm cavity and fuse shelf.** Verify the [harness dimensions](../prototype/electronics/HARNESS.md) before printing. The 39 mm base is for the custom PCB only. The pod
 waits for the module, so its hole spacing can be measured first. Run
 `python3 tools/check_geometry.py` after changing any dimension. This build is
 **PLA**; once the parts are printed, [BUILD.md](BUILD.md) takes it from there.

@@ -29,7 +29,7 @@ About 140 × 177 × 100 mm (W × H × D), plus the knob and the rear pod. Coordi
 - The cavity allows 0.6 mm a side, which covers ASA's ~0.6 % shrink across 121 mm; the bolts locate the fan, so play doesn't matter.
 
 ### Base (fan_housing.scad, part = "base")
-- The prototype has 51 mm inside, with roof guides for the [harness](../prototype/electronics/HARNESS.md) and a separate fuse shelf on the sled lid. The PCB build uses a 31 mm cavity without guides. Swap both the base and plate when converting.
+- The prototype has 51 mm inside, with roof guides for the [harness](../prototype/electronics/HARNESS.md) and a separate fuse shelf on the sled lid. The PCB build uses a 39 mm cavity without guides; its depth comes from the fan cable, whose spare lies in one turn under the roof. Swap both the base and plate when converting.
 - Under the head, the whole way back. Printed upside down, open at the bottom; the bottom plate (part = "plate") closes it with 4× M3 × 8 into inserts in its corner bosses.
 - Inside:
   - The 4S pack in the sled against the -X wall, with the BMS and 12 V module on the lid.

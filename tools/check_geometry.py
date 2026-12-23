@@ -37,7 +37,7 @@ MODELS = Path(__file__).resolve().parent.parent / "models"
 HARNESS_CHECKS = [
     ("harness_shell", "clear", "harness clears the shell, plate, tie bridges and mounting hardware"),
     ("harness_boards", "clear", "harness clears the sled, controls and electronics"),
-    ("harness_internal", "clear", "packages clear each other, unrelated routes and stored slack"),
+    ("harness_internal", "clear", "fuses, plugs and stored slack clear each other and the routes; the PCB build's leads clear each other too"),
 ]
 
 CHECKS = [
@@ -95,6 +95,13 @@ MUTATIONS = {
     "button_floor": {"btn_floor": "0"},                 # pocket goes straight through
     "head_pilots": {"pivot_y": "66"},                   # pivot insert breaks out of the head's top
     "base_pilots": {"boss_s": "6"},                     # corner bosses too thin
+}
+
+# The PCB build's harness is another layout, so it breaks another way.
+PCB_MUTATIONS = {
+    "harness_shell": {"pcb_fuse_size": "[32,11,12]"},      # the prototype's inline holders
+    "harness_boards": {"pcb_fuse_size": "[32,11,12]"},
+    "harness_internal": {"loop_len": "150"},
 }
 
 # (label, file, variable, value): the printable parts
@@ -232,21 +239,21 @@ def passes(kind, vol):
     return vol > TOUCH_MIN if kind == "touch" else vol < EMPTY_TOL
 
 
-def self_test(export, tmp, checks):
+def self_test(export, tmp, checks, mutations):
     kinds = {name: kind for name, kind, _ in checks}
-    missing = set(kinds) - set(MUTATIONS)
+    missing = set(kinds) - set(mutations)
     if missing:
         print("no mutation for: " + ", ".join(sorted(missing)))
         return 1
     bad = 0
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
         futs = {name: pool.submit(export, "checks.scad", {"check": name},
-                                  tmp / f"mut_{name}.stl", MUTATIONS[name]) for name in kinds}
+                                  tmp / f"mut_{name}.stl", mutations[name]) for name in kinds}
         print(f"{'check':22} {'broken by':34} {'volume mm3':>11}  result")
         for name, fut in futs.items():
             vol, log, err = fut.result()
             caught = err is None and not passes(kinds[name], vol)
-            what = ", ".join(f"{k}={v}" for k, v in MUTATIONS[name].items())
+            what = ", ".join(f"{k}={v}" for k, v in mutations[name].items())
             shown = err or f"{vol:11.2f}"
             print(f"{name:22} {what:34} {shown:>11}  {'caught' if caught else 'MISSED'}")
             bad += not caught
@@ -262,13 +269,12 @@ def main():
     ap.add_argument("--self-test", action="store_true", help="break each check on purpose; each must fail")
     ap.add_argument("--overhangs", action="store_true",
                     help="list each part's bridges and overhangs, and estimate its filament")
-    ap.add_argument("--harness-only", action="store_true", help="only check prototype wiring clearance")
+    ap.add_argument("--harness-only", action="store_true", help="only check the wiring clearance")
     args = ap.parse_args()
-    if args.harness_only and (args.electronics != "prototype" or args.overhangs or args.stl):
-        ap.error("--harness-only requires the prototype and cannot export parts")
+    if args.harness_only and (args.overhangs or args.stl):
+        ap.error("--harness-only cannot export parts")
     checks = [] if args.harness_only else CHECKS.copy()
-    if args.electronics == "prototype":
-        checks.extend(HARNESS_CHECKS)
+    checks.extend(HARNESS_CHECKS)
 
     openscad = os.environ.get("OPENSCAD") or shutil.which("openscad")
     if not openscad:
@@ -279,7 +285,8 @@ def main():
     tmp = Path(tempfile.mkdtemp(prefix="fan-checks-"))
     export = partial(render, openscad, electronics=args.electronics)
     if args.self_test:
-        sys.exit(self_test(export, tmp, checks))
+        sys.exit(self_test(export, tmp, checks,
+                           MUTATIONS | (PCB_MUTATIONS if args.electronics == "pcb" else {})))
     if args.overhangs:
         with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
             futs = [(label, pool.submit(export, scad, {var: val} if var else {}, tmp / f"{label}.stl"))

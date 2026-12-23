@@ -22,6 +22,8 @@ build sequence: [BUILD.md](../../docs/BUILD.md).
 
 ## What's on it
 
+- **SN74LVC1G07 open-drain buffer** (U_PWM) between GP15 and the fan's PWM
+  pin, so the fan's pull-up never reaches the Zero.
 - **RP2040-Zero**, soldered by its castellated edges at the rear, USB-C at the
   board's rear edge, centred on the rear wall's cutout (X 37.5, as before).
 - **Two MP1584EN bucks** (bare SOIC-8E chips, ~485 kHz, 22 µH shielded
@@ -110,11 +112,13 @@ After any change to the parts, redraw the assembly map:
   checks: **fab** (JLCPCB 2-layer rules, with margin: no copper slivers,
   the outline read from Edge_Cuts, text height measured in the Gerber,
   silk 0.15 mm off pads); **nets** (the copper joins exactly the pins in a
-  netlist written out by hand in the tool: no opens, no shorts); **bodies**
+  netlist written out by hand in the tool: no opens, no shorts); **place**
+  (the placement file puts every BOM part on its pads; rotations are not
+  checked); **bodies**
   (no courtyard overlaps, M2 heads clear of parts and pads); **fit** (the
   board maps onto the base turned, not mirrored; the outline on the base's
   free floor, each part under what hangs above it). `--self-test` breaks
-  each rule 14 ways and checks each one is caught.
+  the rules 23 ways and checks each one is caught.
 - The board's coordinates are its top view, which is the base seen from
   above with its rear wall up: board x = 42 − base X, y = base Z − 50.
   Seen that way the base's +X (the pot's side) is on the left.
@@ -141,7 +145,7 @@ After any change to the parts, redraw the assembly map:
   GND, and it adds GND traces and vias only where a pad's patch of pour
   needs joining.
 - Design rules in the source: track 0.25 mm min (0.3 default, 0.4–0.6
-  power), 0.16 mm trace to pad (the router leaves at least 0.15 mm between
+  power), 0.17 mm trace to pad (the router leaves at least 0.15 mm between
   nets), vias 0.3 / 0.7 mm tented, copper 0.5 mm off the edge.
 
 ## Ordering
@@ -198,7 +202,7 @@ pre-crimped XH leads). The fan plugs into J2 directly.
 **The designators are not on the board.** The silkscreen has the connector
 names, a triangle at each connector's pin 1, + and − beside J1's pins, a
 bar at each diode's cathode, a + and a chamfered outline at the
-electrolytic's +, a dot at each MP1584's pin 1 and at the Zero's 5V pin,
+electrolytic's +, a dot at pin 1 of each MP1584, U_PWM and Q_RP and at the Zero's 5V pin,
 and the test point names.
 
 - Order: the MP1584s first (smallest pitch), then the 0805/1210 passives,
@@ -256,7 +260,7 @@ and the test point names.
 
 ## Changes in v2.4
 
-U_PWM is a [TI SN74LVC1G07DBVR](https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf), not the smaller DCK package. Top side with USB up: dot at upper right, pin 1 NC, 2 A (GP15), 3 GND, 4 Y (J2.4), 5 VCC (3V3). Check the assembler's rotation visually. C_PWM bypasses VCC. R_PWM biases A high when GP15 floats, releasing the output. The fan may start at full speed during reset. Keep the guard on. No duty inversion or external adapter is needed.
+U_PWM is a [TI SN74LVC1G07DBVR](https://www.ti.com/lit/ds/symlink/sn74lvc1g07.pdf), not the smaller DCK package. Top side with USB up: dot at upper right, pin 1 NC, 2 A (GP15), 3 GND, 4 Y (J2.4), 5 VCC (3V3). For assembly, check the rotation of U_PWM, U_A, U_B and Q_RP against their pin-1 dots in the vendor's preview: the placement file's angles probably don't match JLCPCB's convention. C_PWM bypasses VCC. R_PWM biases A high when GP15 floats, releasing the output. The fan may start at full speed during reset. Keep the guard on. No duty inversion or external adapter is needed.
 
 Before fitting U_PWM, check for isolation between pins 2 and 4 and continuity to the correct endpoints. After assembly, verify 25 kHz at J2.4 with the fan connected or a temporary 10 kΩ pull-up to 3V3. Check low, mid and full duty, startup, restart and power-off. Do not add a permanent output pull-up: the fan supplies it. Hold the order until the prototype passes the [build checklist](../../docs/START_TO_FINISH.md). Inspect the vendor's top view for V2.4 and compare it to the assembly map.
 

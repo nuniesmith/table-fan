@@ -93,7 +93,7 @@ if (check == "fan_vs_head") {                   // review: the mezzanine and the
     }
 } else if (check == "harness_boards") {
     intersection() { harness(); union() { board_keepouts(); sled_placed(); } }
-} else if (check == "harness_internal" && prototype) {
+} else if (check == "harness_internal") {
     harness_crossings();
     intersection() { harness("slack"); harness("packages"); }
     intersection() { harness("slack"); harness("routes"); }

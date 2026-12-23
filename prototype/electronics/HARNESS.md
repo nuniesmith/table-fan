@@ -10,6 +10,8 @@ The dial is on the left. Callouts mark exits, not final plug positions.
 
 With the cells out, pre-thread 2.5 mm ties through the four roof bridges. Restrain the fan jacket at X 29 near the slot, leaving a relaxed bend. Use loose reusable retainers for the service folds: power at X −52, signals at −31 and −10. Verify the folds can slide out without pulling on the connectors.
 
+The fan's own cable is listed at 400 mm, about 230 mm more than it needs. The harness model leaves this spare out, but the 51 mm base has room for it: for example, three flat turns centred 43 mm above the plate near X 39, Z 64, with a 10 mm bend radius. Tie the coil clear of the plugs and vents. Do not cut the cable.
+
 Mount the [fuse shelf](../../models/fuse_shelf.scad) on the **sled lid**, not the roof. Bond its foot at X −58 to −28, Z 80–86 with 0.5 mm insulating mounting tape. The shelf projects forward above the BMS. Strap both holders side by side through the two slots, FL forward, FC rearward. Keep the heads clear of the roof stops and screw heads. Check the bond and the gap underneath with the ties installed. Reject any fit that loads the BMS or traps the plate. Both fuses must travel with the sled.
 
 [Harness CAD](../../models/harness.scad) estimates package sizes and shared routing space, not conductor continuity or wire-to-wire clearance. Five separate U shapes reserve slack without modelling the transitions. Dry-fit the bends, latch access and plate removal. Check restraint, vibration and cooling before mounting anything over the BMS.
